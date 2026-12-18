@@ -5,7 +5,7 @@
   "rewrites": [
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/room", "destination": "/room/index.html" },
-    { "source": "/hi/:slug", "destination": "/room/index.html" }
+    { "source": "/hi/:slug", "destination": "/room" }
   ],
   "functions": {
     "api/**/*.js": { "includeFiles": "{data/site.json,admin/embed.js}", "maxDuration": 15 }
