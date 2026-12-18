@@ -530,6 +530,9 @@ export function createWM(stage) {
   });
 
   stage.onFrame((now) => { for (const w of wins.slice()) w.tick(now); });
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 400)))(() => {
+    for (const id of ['resume', 'projects', 'about', 'contact', 'music', 'browser']) loadApp(id).catch(() => {});
+  });
 
   // ------------------------------------------------------------------ public API
   // "working in background" cursor from the request until the program has mounted (min ~700 ms, longer while iframes load)
@@ -537,7 +540,7 @@ export function createWM(stage) {
   function busyStart() {
     busyN++; document.documentElement.classList.add('kz-busy');
     const t0 = performance.now(); let done = false;
-    return (minMs = 700) => {
+    return (minMs = 150) => {
       if (done) return; done = true;
       setTimeout(() => { busyN = Math.max(0, busyN - 1); if (!busyN) document.documentElement.classList.remove('kz-busy'); }, Math.max(0, minMs - (performance.now() - t0)));
     };
