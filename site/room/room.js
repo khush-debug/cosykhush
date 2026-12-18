@@ -183,14 +183,13 @@ const crtMat = new THREE.ShaderMaterial({
       vec2 d = clamp(0.5 + c * (1.0 + 0.015 * r2), 0.002, 0.998);
       vec3 col = texture2D(uTex, d).rgb;
       col *= 0.97 + 0.03 * sin(d.y * 768.0 * 3.14159);
-      col *= 1.0 - 0.35 * r2 * 2.2;
-      col += vec3(0.015, 0.02, 0.025);
+      col *= 1.0 - 0.25 * r2 * 2.2;
       float open = smoothstep(0.0, 1.0, uPower);
       float band = 1.0 - smoothstep(open * 0.5, open * 0.5 + 0.004, abs(uv.y - 0.5));
       float flash = (1.0 - smoothstep(0.0, 0.35, uPower)) * smoothstep(0.0, 0.05, uPower);
       col = mix(vec3(0.012, 0.016, 0.016), col * band + vec3(flash) * band, step(0.001, uPower));
       col *= 0.985 + 0.015 * sin(uTime * 60.0);
-      gl_FragColor = vec4(col * 1.1 * (1.0 - uBlank), 1.0);
+      gl_FragColor = vec4(col * 0.82 * (1.0 - uBlank), 1.0);
       #include <colorspace_fragment>
     }`,
 });
