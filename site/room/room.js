@@ -450,7 +450,7 @@ const ACT = {
 ART.forEach((a, i) => { if (a.hot) ACT[a.hot] = { tip: a.t, run: () => openArt(i) }; });
 // easter eggs: small things around the room that answer back
 function getCv() {
-  const a = document.createElement('a'); a.href = '/room/Kshitiz_Mittal_CV.pdf'; a.download = 'Kshitiz_Mittal_CV.pdf'; a.target = '_blank'; a.rel = 'noopener';
+  const a = document.createElement('a'); a.href = '/room/Khushman_Singh_Gill_CV.pdf'; a.download = 'Khushman_Singh_Gill_CV.pdf'; a.target = '_blank'; a.rel = 'noopener';
   document.body.append(a); a.click(); a.remove(); seen('cv-download'); toast('CV.DOC saved to your downloads.');
 }
 let bearPokes = 0;

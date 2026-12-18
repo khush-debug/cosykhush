@@ -6,7 +6,7 @@ const PAGE_W = 794, PAGE_H = 1123; // A4 @ 96 dpi
 const PAD = 22;                     // grey margin around pages (CSS px, unscaled)
 const ZOOMS = [0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2];
 const CSS_URL = new URL('./resume.css', import.meta.url).href;
-const PDF_URL = new URL('../data/Kshitiz_Mittal_CV.pdf', import.meta.url).href;   // the two-page PDF, unless the admin page names another
+const PDF_URL = new URL('../data/Khushman_Singh_Gill_CV.pdf', import.meta.url).href;   // the downloadable PDF, unless the admin page names another
 
 const ICON = {
   pin: '<svg viewBox="0 0 12 12" width="10" height="10"><path d="M6 11.4S1.8 7.2 1.8 4.6a4.2 4.2 0 0 1 8.4 0C10.2 7.2 6 11.4 6 11.4z" fill="#2457c9"/><circle cx="6" cy="4.6" r="1.5" fill="#fff"/></svg>',
@@ -234,9 +234,9 @@ export default {
     // ---- actions
     function save() {
       const url = settings.resumePdfUrl || PDF_URL;
-      const a = h('a', { href: url, download: 'Kshitiz_Mittal_CV.pdf', target: '_blank', rel: 'noopener', style: { display: 'none' } });
+      const a = h('a', { href: url, download: 'Khushman_Singh_Gill_CV.pdf', target: '_blank', rel: 'noopener', style: { display: 'none' } });
       document.body.append(a); a.click(); a.remove();
-      status.set(0, 'Downloading Kshitiz_Mittal_CV.pdf');
+      status.set(0, 'Downloading Khushman_Singh_Gill_CV.pdf');
     }
     function print() {
       if (!pages.length) return;
