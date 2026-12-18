@@ -17,7 +17,7 @@ const SHOT = params.has('shot');
 // work for the graphics card (a 4K or Retina screen would otherwise draw three to four times the pixels for nothing).
 const pickDpr = () => (SHOT ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 2, Math.max(0.75, 1560 / innerHeight)));
 let DPR = pickDpr();
-const MAX_FOV = 67;                                   // the seat render covers 72°, so every screen shape stays inside it
+const MAX_FOV = 71;                                   // the seat render covers 72°, so widen to show as much of the room as possible
 const B = (a) => new THREE.Vector3(a[0], a[2], -a[1]); // Blender (x, y, z-up) -> three (x, y-up, z)
 // a personal link (/hi/<slug>, made on the admin page) greets one recruiter by name and opens what they should see first
 const SLUG = ((location.pathname.match(/^\/hi\/([a-z0-9-]{1,40})\/?$/i) || [])[1] || params.get('for') || '').toLowerCase();
@@ -815,7 +815,7 @@ function frame(now) {
       } else { camera.up.copy(camUp); setFov(roomFov()); }
     }
   } else if (!zoomed) {
-    par.set(Math.sin(t * 0.21) * 0.010 + mouse.x * 0.028, Math.sin(t * 0.17 + 1.3) * 0.007 + mouse.y * 0.016, 0);
+    par.set(Math.sin(t * 0.21) * 0.006 + mouse.x * 0.014, Math.sin(t * 0.17 + 1.3) * 0.005 + mouse.y * 0.010, 0);
     camera.position.copy(camPos0).add(par); camera.lookAt(lookTarget);
   }
   const live = zoomed && !zoom && crt.classList.contains('on');
