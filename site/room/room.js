@@ -141,7 +141,7 @@ const roomMat = new THREE.ShaderMaterial({
 const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 768;
 const g = scr.getContext('2d');
 const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace;
-const desk = new Image(); desk.src = '/room/desktop.jpg';
+const desk = new Image(); desk.src = '/room/desktop.jpg?v=2';
 let power = 1, bootT = 4;
 desk.addEventListener('load', () => { if (!saver && bootT >= 3.4) { drawScreen(); scrTex.needsUpdate = true; kick(); } });
 function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -180,18 +180,17 @@ const crtMat = new THREE.ShaderMaterial({
     void main(){
       vec2 uv = vUv; if (uFlipY > 0.5) uv.y = 1.0 - uv.y;
       vec2 c = uv - 0.5; float r2 = dot(c, c);
-      vec2 d = 0.5 + c * (1.0 + 0.03 * r2);
-      float inside = step(0.0, d.x) * step(d.x, 1.0) * step(0.0, d.y) * step(d.y, 1.0);
+      vec2 d = clamp(0.5 + c * (1.0 + 0.015 * r2), 0.002, 0.998);
       vec3 col = texture2D(uTex, d).rgb;
-      col *= 0.86 + 0.14 * sin(d.y * 768.0 * 3.14159);
-      col *= 1.0 - 0.55 * r2 * 2.2;
-      col += vec3(0.02, 0.03, 0.035);
+      col *= 0.97 + 0.03 * sin(d.y * 768.0 * 3.14159);
+      col *= 1.0 - 0.35 * r2 * 2.2;
+      col += vec3(0.015, 0.02, 0.025);
       float open = smoothstep(0.0, 1.0, uPower);
       float band = 1.0 - smoothstep(open * 0.5, open * 0.5 + 0.004, abs(uv.y - 0.5));
       float flash = (1.0 - smoothstep(0.0, 0.35, uPower)) * smoothstep(0.0, 0.05, uPower);
       col = mix(vec3(0.012, 0.016, 0.016), col * band + vec3(flash) * band, step(0.001, uPower));
-      col *= 0.97 + 0.03 * sin(uTime * 60.0);
-      gl_FragColor = vec4(col * inside * 1.15 * (1.0 - uBlank), 1.0);
+      col *= 0.985 + 0.015 * sin(uTime * 60.0);
+      gl_FragColor = vec4(col * 1.1 * (1.0 - uBlank), 1.0);
       #include <colorspace_fragment>
     }`,
 });
