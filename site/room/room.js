@@ -109,12 +109,19 @@ const roomMat = new THREE.ShaderMaterial({
       float ia = ina * seen(tDa, ua, vPa.w, slack(n, uCa, vPa.w, ${(2 * Math.tan(meta.camA.fov * Math.PI / 360) / 2048).toFixed(6)})), ib = inb * seen(tDb, ub, vPb.w, slack(n, uCb, vPb.w, ${(2 * Math.tan(meta.camB.fov * Math.PI / 360) / 2048).toFixed(6)}));
       vec2 ca2 = clamp(ua, 0.001, 0.999);
       vec3 ca = texture2D(tA, ca2).rgb;
-      if (uHasOff > 0.5 && uLamp < 0.999) ca = mix(texture2D(tAoff, ca2).rgb, ca, uLamp);
+      float lampEff = uLamp;
+      if (uHasOff > 0.5 && uLamp < 0.999) {
+        // Keep the sunset window (and its inpainted frame/latch) identical whether the desk lamp is on or off.
+        float winMask = smoothstep(0.70, 0.73, ca2.x) * (1.0 - smoothstep(0.96, 0.99, ca2.x))
+                      * smoothstep(0.49, 0.52, ca2.y) * (1.0 - smoothstep(0.86, 0.89, ca2.y));
+        lampEff = mix(uLamp, 1.0, winMask);
+        ca = mix(texture2D(tAoff, ca2).rgb, ca, lampEff);
+      }
       vec3 cb = texture2D(tB, clamp(ub, 0.001, 0.999)).rgb;
       vec3 col;
       if (ia + ib < 0.02) {
         if (inb > 0.5 && (uMixB > 0.5 || ina < 0.02)) col = fill(tB, tB, 1.0, tDb, ub, vPb.w, cb);
-        else if (ina > 0.02) col = fill(tA, tAoff, uHasOff > 0.5 ? uLamp : 1.0, tDa, ua, vPa.w, ca);
+        else if (ina > 0.02) col = fill(tA, tAoff, uHasOff > 0.5 ? lampEff : 1.0, tDa, ua, vPa.w, ca);
         else col = ca;
       } else {
         float wb = ib * max(uMixB, 1.0 - ia);
