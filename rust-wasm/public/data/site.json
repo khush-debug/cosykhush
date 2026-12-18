@@ -1,0 +1,60 @@
+{
+ "settings": {
+  "displayName": "Khushman Singh Gill",
+  "nickname": "Khush",
+  "role": "Frontend Developer · UI/UX Designer · Brand Strategist · Graphic Designer",
+  "location": "Punjab, India",
+  "about": "I'm a designer and frontend developer based in Punjab, India. I build websites, portfolios, and brand identities for creators and small businesses—combining user-centered UI/UX design, modern frontend engineering, graphic design, and brand strategy.",
+  "contactEmail": "kgill3662@gmail.com",
+  "linkedin": "",
+  "resumePdfUrl": "",
+  "spotifyPlaylist": "https://open.spotify.com/playlist/6rmbRweMbmm9Ne6DOQiwm6",
+  "featured": "supreme-infosys"
+ },
+ "projects": [
+  {
+   "id": "supreme-infosys",
+   "title": "Supreme Infosys — Commercial Web Platform",
+   "category": "Web Development",
+   "year": "2026",
+   "description": "Transforming an enterprise hardware catalog into a high-conversion digital storefront built with Next.js, React, and Tailwind CSS.",
+   "url": "https://lallycomputers.vercel.app/",
+   "type": "page",
+   "cover": "",
+   "visible": true
+  },
+  {
+   "id": "slyphe",
+   "title": "Slyphe — Brand & Visual Design",
+   "category": "Brand Identity",
+   "year": "2026",
+   "description": "Branding, editorial experience, and luxury storefront visual identity—colors, typography, and digital presence.",
+   "url": "https://slyphe.vercel.app/",
+   "type": "page",
+   "cover": "",
+   "visible": true
+  },
+  {
+   "id": "khushgill",
+   "title": "Personal Portfolio — Design & Code",
+   "category": "Design & Code",
+   "year": "2026",
+   "description": "A collection of website, UI/UX, and branding work built with Rust/WebAssembly, Tailwind CSS, and interactive motion.",
+   "url": "https://khushgill.vercel.app/",
+   "type": "page",
+   "cover": "",
+   "visible": true
+  },
+  {
+   "id": "mikey-ccm",
+   "title": "Mikey CCM — Creator Portfolio",
+   "category": "Web Design",
+   "year": "2026",
+   "description": "A portfolio for a Roblox creator manager featuring a filterable game roster and direct Discord contact.",
+   "url": "https://mikeyccm.vercel.app/",
+   "type": "page",
+   "cover": "",
+   "visible": true
+  }
+ ]
+}

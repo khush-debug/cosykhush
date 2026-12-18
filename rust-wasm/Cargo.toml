@@ -1,0 +1,81 @@
+[package]
+name = "khush-xp"
+version = "1.0.0"
+edition = "2021"
+description = "Khush XP interactive cosy room & Windows XP desktop portfolio rewritten in Rust + Leptos + WebAssembly"
+
+[dependencies]
+leptos = { version = "0.7", features = ["csr"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlTextAreaElement",
+    "HtmlSelectElement",
+    "HtmlButtonElement",
+    "HtmlCanvasElement",
+    "HtmlImageElement",
+    "HtmlVideoElement",
+    "HtmlAudioElement",
+    "HtmlIFrameElement",
+    "HtmlAnchorElement",
+    "Node",
+    "NodeList",
+    "DomRect",
+    "CssStyleDeclaration",
+    "Location",
+    "History",
+    "Storage",
+    "Event",
+    "EventTarget",
+    "MouseEvent",
+    "PointerEvent",
+    "KeyboardEvent",
+    "TouchEvent",
+    "TouchList",
+    "Touch",
+    "WheelEvent",
+    "CanvasRenderingContext2d",
+    "MediaQueryList",
+    "Response",
+    "Headers",
+    "RequestInit",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "ChannelMergerNode",
+    "DelayNode",
+    "DynamicsCompressorNode",
+    "GainNode",
+    "MediaElementAudioSourceNode",
+    "OscillatorNode",
+    "OscillatorType",
+    "WaveShaperNode",
+    "OverSampleType",
+    "Performance",
+    "console",
+    "UrlSearchParams",
+] }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
