@@ -1,6 +1,6 @@
 use crate::components::dialog::ConfirmPortfolioDialog;
 use crate::core::configuration::{LinkResponse, RoomMeta, SiteData, CV_PDF_URL, TOTAL_SECRETS};
-use crate::core::geometry::{project_box, project_screen};
+use crate::core::geometry::project_box;
 use crate::core::state::AppId;
 use crate::core::storage::{get_eggs, record_egg};
 use crate::desktop::desktop::DesktopView;
@@ -267,13 +267,12 @@ pub fn RoomView(site: RwSignal<SiteData>, initial_slug: Option<String>) -> impl 
 
     view! {
         <div class="room-root" on:keydown=on_keydown tabindex="0">
-            // Centered 1:1 stage showing the complete uncropped cosy room photo
+            // Centered 16:9 stage showing the full widescreen hero room image
             <div class="room-stage">
-                <img class="room-img" src="/room/projA.jpg" alt="Khushman Gill's desk: a 90s computer in a sunlit room" />
                 <img
-                    class=move || if lamp_on.get() { "room-img lamp-off" } else { "room-img lamp-off is-off" }
-                    src="/room/projA_off.jpg"
-                    alt=""
+                    class=move || if lamp_on.get() { "room-img" } else { "room-img is-dim" }
+                    src="/room/hero.jpg"
+                    alt="Khushman Gill's desk: a warm retro computer room at dusk"
                 />
                 <div class="room-sunbeam"></div>
                 <div class="room-dust">
@@ -283,26 +282,6 @@ pub fn RoomView(site: RwSignal<SiteData>, initial_slug: Option<String>) -> impl 
                     <span class="dust-mote" style="left:75%;top:48%;width:2px;height:2px;animation-duration:14s;"></span>
                     <span class="dust-mote" style="left:66%;top:55%;width:3px;height:3px;animation-duration:11s;"></span>
                 </div>
-
-                // Mathematically projected CRT screen preview from room.json
-                {move || {
-                    meta.get().and_then(|m| {
-                        project_screen(&m.cam_a, m.screen.center, m.screen.w, m.screen.h).map(|r| {
-                            let style = r.to_css_style();
-                            view! {
-                                <div
-                                    class="room-crt-preview"
-                                    style=style
-                                    on:click=move |_| enter_computer(false, None)
-                                    on:pointermove=move |e| hover_tip.set(Some(("Power on Khush XP".into(), e.client_x() as f64, e.client_y() as f64)))
-                                    on:pointerleave=move |_| hover_tip.set(None)
-                                >
-                                    <img src="/room/desktop.jpg" alt="Khush XP desktop preview" />
-                                </div>
-                            }
-                        })
-                    })
-                }}
 
                 // Personalized /hi/:slug sticky note greeting overlay
                 {move || {

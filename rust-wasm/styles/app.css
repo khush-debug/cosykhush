@@ -59,8 +59,8 @@ html, body {
 
 .room-stage {
   position: relative;
-  width: min(100vw, 100vh);
-  height: min(100vw, 100vh);
+  width: min(100vw, 177.68vh);
+  height: min(100vh, 56.28vw);
   flex-shrink: 0;
   overflow: hidden;
   background: var(--room-bg);
@@ -77,14 +77,11 @@ html, body {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+  transition: filter 0.35s ease;
 }
 
-.room-img.lamp-off {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.room-img.lamp-off.is-off {
-  opacity: 1;
+.room-img.is-dim {
+  filter: brightness(0.45) contrast(1.08) saturate(0.85);
 }
 
 /* Subtle live atmospheric dust motes & warm window light */

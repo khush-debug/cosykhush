@@ -80,7 +80,10 @@ impl NormRect {
     }
 }
 
-/// Project a 3D Blender point onto normalized UV (0..1, top-left origin) of `projA.jpg` (1:1 aspect).
+const HERO_INNER_SCALE: f64 = 941.0 / 1672.0;
+const HERO_INNER_OFFSET: f64 = (1.0 - HERO_INNER_SCALE) * 0.5;
+
+/// Project a 3D Blender point onto normalized UV (0..1, top-left origin) of the widescreen `hero.jpg` (1672×941).
 pub fn project_point(cam: &CameraMeta, blender_pt: [f64; 3]) -> Option<(f64, f64)> {
     let pos = Vec3::from_blender(cam.pos);
     let fwd = Vec3::from_blender(cam.fwd).normalize();
@@ -97,7 +100,8 @@ pub fn project_point(cam: &CameraMeta, blender_pt: [f64; 3]) -> Option<(f64, f64
     let ndc_x = p.dot(right) / (z * tan_half_fov);
     let ndc_y = p.dot(up) / (z * tan_half_fov);
 
-    let u = ndc_x * 0.5 + 0.5;
+    let u_sq = ndc_x * 0.5 + 0.5;
+    let u = u_sq * HERO_INNER_SCALE + HERO_INNER_OFFSET;
     let v = 0.5 - ndc_y * 0.5;
     Some((u, v))
 }
@@ -170,9 +174,9 @@ mod tests {
         let rect = project_screen(&cam, [-0.02, 0.321, 1.035], 0.36, 0.27);
         assert!(rect.is_some());
         if let Some(r) = rect {
-            assert!(r.left > 0.3 && r.left < 0.5, "left={}", r.left);
+            assert!(r.left > 0.40 && r.left < 0.48, "left={}", r.left);
             assert!(r.top > 0.4 && r.top < 0.55, "top={}", r.top);
-            assert!(r.width > 0.1 && r.width < 0.25, "width={}", r.width);
+            assert!(r.width > 0.05 && r.width < 0.12, "width={}", r.width);
             assert!(r.height > 0.08 && r.height < 0.2, "height={}", r.height);
         }
     }
