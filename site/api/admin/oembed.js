@@ -7,7 +7,7 @@ import { requireAdmin } from '../_lib/auth.js';
 import { send, methodNotAllowed, query, fetchT, readCapped } from '../_lib/http.js';
 import { normalizeUrl, toEmbedUrl, detectType, providerName, youtubeId, vimeoId } from '../../admin/embed.js';
 
-const UA = 'Mozilla/5.0 (compatible; KayzeeXP-preview/1.0; +https://www.kayzee.xp)';
+const UA = 'Mozilla/5.0 (compatible; KhushXP-preview/1.0; +https://www.khush.xp)';
 
 function privateIp(ip) {
   if (isIP(ip) === 6) {

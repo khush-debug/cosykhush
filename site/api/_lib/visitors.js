@@ -59,7 +59,7 @@ export function defaultNote(company) {
 
 /** Stable, non-reversible stand-in for the visitor's IP address. The address itself is never stored. */
 export function ipHash(req) {
-  const key = process.env.SESSION_SECRET || process.env.BLOB_READ_WRITE_TOKEN || 'kayzee-xp';
+  const key = process.env.SESSION_SECRET || process.env.BLOB_READ_WRITE_TOKEN || 'khush';
   return createHmac('sha256', key).update('ip:' + clientIp(req)).digest('hex').slice(0, 16);
 }
 

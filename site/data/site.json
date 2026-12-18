@@ -1,7 +1,7 @@
 {
  "settings": {
-  "displayName": "Kshitiz Mittal",
-  "nickname": "Kayzee",
+  "displayName": "Khush",
+  "nickname": "Khush",
   "role": "PR & Communications · Content & Social Media · Brand Storytelling",
   "location": "Dundalk, Co. Louth, Ireland",
   "about": "PR and content graduate (BA Hons Digital Marketing and Public Relations, DkIT) and full-time Vice President for Student Engagement at DkIT Students' Union, representing 7,000 students. Sold 1,000 Freshers' Week tickets across four venues and raised student engagement 22% since July 2026. Plans the campaign, writes the copy, then shoots, edits and colour grades the video. Former co-founder of two local brands, Sharpz Studio and Canopy Coffee.",
@@ -17,10 +17,10 @@
    "title": "Russell's Saloon Halloween",
    "category": "Video",
    "year": "2026",
-   "description": "Shot, Cut and Graded by Kayzee\nCo-Writter Oliver Gormley",
-   "url": "https://kayzee-xp.vercel.app/media/russells-saloon-halloween.mp4",
+   "description": "Shot, Cut and Graded by Khush\nCo-Writter Oliver Gormley",
+   "url": "https://khush.vercel.app/media/russells-saloon-halloween.mp4",
    "type": "video",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/russell-s-saloon-halloween.jpg",
+   "cover": "https://khush.vercel.app/data/covers/russell-s-saloon-halloween.jpg",
    "visible": true
   },
   {
@@ -31,7 +31,7 @@
    "description": "Event photography for the JP Morgan x DkIT Business Society session.",
    "url": "https://www.playbook.com/s/kayzeem/jp-morgan-business-society",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/jp-morgan-x-dkit.jpg",
+   "cover": "https://khush.vercel.app/data/covers/jp-morgan-x-dkit.jpg",
    "visible": true
   },
   {
@@ -42,7 +42,7 @@
    "description": "Content portfolio for betmaster.",
    "url": "https://www.playbook.com/s/kayzeem/betmaster-portfolio",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/betmaster.jpg",
+   "cover": "https://khush.vercel.app/data/covers/betmaster.jpg",
    "visible": true
   },
   {
@@ -53,7 +53,7 @@
    "description": "Couple shoot.",
    "url": "https://www.playbook.com/s/kayzeem/ajay-and-gunjan",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/ajay-and-gunjan.jpg",
+   "cover": "https://khush.vercel.app/data/covers/ajay-and-gunjan.jpg",
    "visible": true
   },
   {
@@ -64,7 +64,7 @@
    "description": "Brand content for Canopy Coffee, the Newry coffee trailer I co-founded.",
    "url": "https://www.playbook.com/s/kayzeem/canopy",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/canopy.jpg",
+   "cover": "https://khush.vercel.app/data/covers/canopy.jpg",
    "visible": true
   },
   {
@@ -75,7 +75,7 @@
    "description": "Photos from the Student Training and Mental Health Fair.",
    "url": "https://www.playbook.com/s/kayzeem/student-training-and-mental-health-fair",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/student-training-and-mental-health-fair.jpg",
+   "cover": "https://khush.vercel.app/data/covers/student-training-and-mental-health-fair.jpg",
    "visible": true
   },
   {
@@ -86,7 +86,7 @@
    "description": "Race-day photos and video from the DkIT 10K.",
    "url": "https://www.playbook.com/s/kayzeem/dkit10k",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/dkit10k.jpg",
+   "cover": "https://khush.vercel.app/data/covers/dkit10k.jpg",
    "visible": true
   },
   {
@@ -97,7 +97,7 @@
    "description": "Food and venue photography for Park Street Bistro.",
    "url": "https://www.playbook.com/s/kayzeem/park-street-bistro",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/park-street-bistro.jpg",
+   "cover": "https://khush.vercel.app/data/covers/park-street-bistro.jpg",
    "visible": true
   },
   {
@@ -108,7 +108,7 @@
    "description": "Photos from the open day at Much Grange.",
    "url": "https://www.playbook.com/s/kayzeem/much-grange-openday",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/much-grange-open-day.jpg",
+   "cover": "https://khush.vercel.app/data/covers/much-grange-open-day.jpg",
    "visible": true
   },
   {
@@ -119,7 +119,7 @@
    "description": "Event photography at Russell's Saloon.",
    "url": "https://www.playbook.com/s/kayzeem/russell-s-saloon-event",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/russells-saloon-event.jpg",
+   "cover": "https://khush.vercel.app/data/covers/russells-saloon-event.jpg",
    "visible": true
   },
   {
@@ -130,7 +130,7 @@
    "description": "Photo and video from a barber conference in Belfast.",
    "url": "https://www.playbook.com/s/kayzeem/belfast-barber-conference",
    "type": "page",
-   "cover": "https://kayzee-xp.vercel.app/data/covers/belfast-barber-conference.jpg",
+   "cover": "https://khush.vercel.app/data/covers/belfast-barber-conference.jpg",
    "visible": true
   }
  ]

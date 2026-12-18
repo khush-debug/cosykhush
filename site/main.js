@@ -1,4 +1,4 @@
-// Kayzee XP — core. WebGL world + CSS3D windows/labels + WebGL front layer (window slabs + 3D cursor), one camera.
+// Khush XP — core. WebGL world + CSS3D windows/labels + WebGL front layer (window slabs + 3D cursor), one camera.
 // The world (sky, clouds, hill, grass, light rig, post) is the locked hero look: do not restyle it here.
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';

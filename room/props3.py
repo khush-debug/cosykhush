@@ -232,7 +232,7 @@ S(box('switch_rocker', (0.025, 0.012, 0.04), (0.72, Y1 - 0.009, 1.25), M('switch
 # ---- computer details: vents, labels, knobs, badge
 for k in range(9):
     S(box('crt_vent', (CW * 0.5, 0.006, 0.004), (MX, MY + 0.02 + k * 0.014, MZ + CH + 0.0005), black))
-S(text_mesh('crt_label', 'kayzee', 0.012, (MX - CW / 2 + 0.07, MY - 0.02 - CD / 2 - 0.0015, MZ + 0.024), (R90, 0, 0), beigeDark))
+S(text_mesh('crt_label', 'khush', 0.012, (MX - CW / 2 + 0.07, MY - 0.02 - CD / 2 - 0.0015, MZ + 0.024), (R90, 0, 0), beigeDark))
 for k in range(2): S(cyl('crt_knob', 0.007, 0.006, (MX + CW / 2 - 0.15 - k * 0.022, MY - 0.02 - CD / 2 - 0.004, MZ + 0.03), beigeDark, rot=(R90, 0, 0), verts=16))
 for k in range(10):
     S(box('tower_vent', (0.11, 0.004, 0.004), (TX, MY + 0.02 - 0.222, DZ + 0.13 + k * 0.009), beigeDark))

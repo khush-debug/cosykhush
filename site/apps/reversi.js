@@ -488,8 +488,8 @@ export function makeEngine() {
 // ------------------------------------------------------------------ constants
 const DARK = 1, LIGHT = -1;
 const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-const LS_STATS = 'kayzee-reversi-stats';
-const LS_PREF = 'kayzee-reversi-pref';
+const LS_STATS = 'khush-reversi-stats';
+const LS_PREF = 'khush-reversi-pref';
 const HEAD_H = 40, HEAD_GAP = 6, CHROME = 30; // stage margin (8) + frame padding (7), both sides
 const HARD_BUDGET = 620;                      // ms of search for the Hard level (Worker)
 const FALLBACK_BUDGET = 420;                  // ms when the search has to share the main thread
@@ -1025,7 +1025,7 @@ export default {
         <li>No legal move? Your turn is <b>passed</b>. When neither side can move, the game is over.</li>
         <li>Corners can never be flipped back. They are worth fighting for.</li></ul>
         <p class="rv-keys"><b>Mouse / touch:</b> click or tap a square. <b>Keyboard:</b> arrow keys move the cursor, Enter or Space places a disc, F2 new game, Ctrl+Z undo, H shows or hides legal moves.</p>`, [['OK', () => true]], true);
-      else if (a === 'about') dialog('About Reversi', `<p><b>Reversi</b> for Kayzee XP.</p><p>Original art and code. The game itself is a public-domain classic from the 1880s; this version is not affiliated with any operating-system vendor.</p>`);
+      else if (a === 'about') dialog('About Reversi', `<p><b>Reversi</b> for Khush XP.</p><p>Original art and code. The game itself is a public-domain classic from the 1880s; this version is not affiliated with any operating-system vendor.</p>`);
     }
     function dialog(title, html, buttons = [['OK', () => true]], wide) {
       modal.innerHTML = `<div class="rv-dlg${wide ? ' rv-wide' : ''}" role="dialog" aria-label="${title}"><div class="rv-dlg-t">${title}</div><div class="rv-dlg-b">${html}</div><div class="rv-dlg-f"></div></div>`;

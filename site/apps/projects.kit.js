@@ -1,4 +1,4 @@
-// Kayzee XP apps kit: shared building blocks for the apps-owned windows
+// Khush XP apps kit: shared building blocks for the apps-owned windows
 // (About, Resume, Projects, Browser, Media, Contact, Notepad, Recycle Bin, Paint).
 // Every app root gets the class `kx`; all kit CSS is scoped under `.kx` (only apps-owned roots carry it).
 import { ico, iconSVG } from './projects.kit.icons.js';
@@ -139,7 +139,7 @@ export function menubar(defs, { logo = true } = {}) {
   return bar;
 }
 
-// small original "kayzee" mark for the menubar corner: a voxel hill-and-sun tile
+// small original "khush" mark for the menubar corner: a voxel hill-and-sun tile
 export function kxLogo(px = 22) {
   const c = document.createElement('canvas');
   const s = 2; c.width = 11 * s; c.height = 11 * s;
@@ -297,7 +297,7 @@ export function addressbar({ icon = 'folder', value = '', editable = false, onGo
 
 // ------------------------------------------------------------------ message box (modal within the app root)
 // returns Promise<buttonIndex | -1 (closed)>
-export function msgbox(root, { title = 'Kayzee XP', text = '', html = null, icon = 'info32', buttons = ['OK'], defaultIndex = 0, sound } = {}) {
+export function msgbox(root, { title = 'Khush XP', text = '', html = null, icon = 'info32', buttons = ['OK'], defaultIndex = 0, sound } = {}) {
   return new Promise((resolve) => {
     const prevFocus = document.activeElement;
     const shield = h('div', { class: 'kx-modal-shield' });
@@ -384,7 +384,7 @@ export function detectType(p) {
   return 'page';
 }
 
-export function fakeUrl(id) { return id ? `http://www.kayzee.xp/projects/${id}` : 'http://www.kayzee.xp/'; }
+export function fakeUrl(id) { return id ? `http://www.khush.xp/projects/${id}` : 'http://www.khush.xp/'; }
 
 export function visibleProjects(site) {
   return ((site && site.projects) || []).filter((p) => p && p.visible !== false && p.id);

@@ -1,10 +1,10 @@
-# Kayzee XP
+# Khush XP
 
 A portfolio you walk into. The page opens on a 3D bedroom at dusk; click the old computer and the camera pushes in until the CRT fills the view, where a Windows-XP-style desktop (built in three.js) holds the résumé, projects, music, games and a guestbook.
 
-**Live:** https://kayzee-room.vercel.app/room  ·  desktop only: https://kayzee-xp.vercel.app
+**Live:** https://khush-room.vercel.app/room  ·  desktop only: https://khush.vercel.app
 
-Portfolio of Kshitiz "Kayzee" Mittal (PR & communications, content & social media, brand storytelling). Designed and directed by Kayzee, built with Claude Code.
+Portfolio of Khush (PR & communications, content & social media, brand storytelling). Designed and directed by Khush, built with Claude Code.
 
 ![The room](media/snapshots/26-web-moody-lights-low.jpg)
 

@@ -1,4 +1,4 @@
-// Kayzee XP: "My Music" (owner: music). Explorer-style playlist window that drives the
+// Khush XP: "My Music" (owner: music). Explorer-style playlist window that drives the
 // official Spotify embed through Spotify's iFrame API. The compact Spotify player stays
 // visible inside the window at all times; our transport bar just sends it commands.
 

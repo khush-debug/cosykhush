@@ -1,4 +1,4 @@
-// Kayzee XP shell (core): boot -> login -> desktop, taskbar, Start menu, tray, context menus, balloon tips,
+// Khush XP shell (core): boot -> login -> desktop, taskbar, Start menu, tray, context menus, balloon tips,
 // and the small programs core owns (Welcome dialog, Games folder, error box, Display Properties).
 import { APPS } from './apps/index.js';
 import { iconCanvas } from './lib/icons.js';
@@ -14,7 +14,7 @@ const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) 
 
 const NAMES = {
   about: 'About Me', resume: 'My Resume', projects: 'My Projects', music: 'My Music', contact: 'Contact Me',
-  games: 'Games', recycle: 'Recycle Bin', notepad: 'Notepad', paint: 'Paint', browser: 'Kayzee Explorer',
+  games: 'Games', recycle: 'Recycle Bin', notepad: 'Notepad', paint: 'Paint', browser: 'Khush Explorer',
   media: 'Media Player', mines: 'Mines', solitaire: 'Solitaire', pinball: 'Pinball',
 };
 
@@ -25,15 +25,15 @@ export function createShell(stage, wm) {
 
   // ================================================================== core programs
   wm.register({
-    id: 'welcome', title: 'Welcome to Kayzee XP', icon: 'about', size: 'auto', position: 'hero', dialog: true,
+    id: 'welcome', title: 'Welcome to Khush XP', icon: 'about', size: 'auto', position: 'hero', dialog: true,
     resizable: false, maximizable: true, single: true,
     mount(root, ctx) {
       root.innerHTML = `<div class="body">
         <div class="msg">
           <span class="bigicon"></span>
           <div class="msgtext">
-            <p class="lead">Hi, I'm Kshitiz — PR, content &amp; brand storytelling.<br>Want to see my résumé?</p>
-            <p class="role"><b>Kshitiz Mittal</b> ("Kayzee")<br>PR &amp; Communications · Content &amp; Social Media · Brand Storytelling</p>
+            <p class="lead">Hi, I'm Khush — PR, content &amp; brand storytelling.<br>Want to see my résumé?</p>
+            <p class="role"><b>Khush</b><br>PR &amp; Communications · Content &amp; Social Media · Brand Storytelling</p>
           </div>
         </div>
         <div class="row">
@@ -62,7 +62,7 @@ export function createShell(stage, wm) {
   });
 
   wm.register({
-    id: 'error', title: 'Kayzee XP', icon: 'error', size: 'auto', width: 430, dialog: true, resizable: false,
+    id: 'error', title: 'Khush XP', icon: 'error', size: 'auto', width: 430, dialog: true, resizable: false,
     noMaximize: true, noMinimize: true, single: false,
     mount(root, ctx) {
       const a = ctx.args || {};
@@ -81,26 +81,26 @@ export function createShell(stage, wm) {
     const x = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (!x) return false;
     const alias = { cv: 'resume', 'my resume': 'resume', work: 'projects', portfolio: 'projects', 'my projects': 'projects', spotify: 'music', play: 'games',
-                    email: 'contact', mail: 'contact', sign: 'guestbook', me: 'about', kayzee: 'about', bin: 'recycle', draw: 'paint', notes: 'notepad' };
+                    email: 'contact', mail: 'contact', sign: 'guestbook', me: 'about', khush: 'about', bin: 'recycle', draw: 'paint', notes: 'notepad' };
     const id = alias[x] || x;
-    if (x === 'hire' || x === 'hire me' || x === 'hire kayzee') { openApp('contact'); setTimeout(() => balloon('Excellent choice', 'The form is open. Say hello.'), 500); return true; }
+    if (x === 'hire' || x === 'hire me' || x === 'hire khush') { openApp('contact'); setTimeout(() => balloon('Excellent choice', 'The form is open. Say hello.'), 500); return true; }
     if (APPS.includes(id) || GAMES.some((g) => g.id === id) || id === 'games' || id === 'welcome') { if (id !== 'browser' && id !== 'media') { openApp(id); return true; } }
     if (x === 'help' || x === '?') { balloon('Things to try', 'hire · cv · work · games · music · guestbook · coffee · night · sunset · day · time · sudo'); return true; }
     if (x === 'coffee') { balloon('Coffee', "Brewing… out of beans. Type 'hire' and I will buy my own."); return true; }
     if (x === 'hello' || x === 'hi' || x === 'hey') { balloon('Hello!', 'Thanks for looking around. The guestbook is in the Start menu.'); return true; }
     if (x === 'time' || x === 'date') { balloon('Right now', new Date().toLocaleString([], { weekday: 'long', hour: '2-digit', minute: '2-digit' }) + '. A fine time to schedule an interview.'); return true; }
     if (x === 'day' || x === 'sunset' || x === 'night') { stage.setTimeOfDay(x); return true; }
-    if (x.startsWith('sudo')) { wm.showError('Access is denied.', 'Nice try. Only Kayzee has admin rights here.'); return true; }
+    if (x.startsWith('sudo')) { wm.showError('Access is denied.', 'Nice try. Only Khush has admin rights here.'); return true; }
     if (x === 'logoff' || x === 'log off') { logOff(); return true; }
     if (x === 'shutdown' || x === 'exit') { turnOff(); return true; }
-    wm.showError(`Kayzee XP cannot find '${raw.trim().slice(0, 40)}'. Make sure you typed the name correctly, and then try again.`, "Type 'help' to see what works.");
+    wm.showError(`Khush XP cannot find '${raw.trim().slice(0, 40)}'. Make sure you typed the name correctly, and then try again.`, "Type 'help' to see what works.");
     return false;
   }
   wm.register({
     id: 'run', title: 'Run', icon: 'folder', size: 'auto', width: 380, dialog: true, resizable: false, noMaximize: true, noMinimize: true, single: true,
     mount(root, ctx) {
       root.innerHTML = `<div class="kz-dialog">
-        <div class="kz-dialog-msg"><span class="kz-dialog-ico"></span><div><p>Type the name of a program, a folder, or a secret, and Kayzee XP will open it for you.</p></div></div>
+        <div class="kz-dialog-msg"><span class="kz-dialog-ico"></span><div><p>Type the name of a program, a folder, or a secret, and Khush XP will open it for you.</p></div></div>
         <form style="display:flex;gap:8px;align-items:center;margin-top:14px"><label for="kz-run-in">Open:</label><input id="kz-run-in" class="xp-input" style="flex:1;min-width:0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="try: help"></form>
         <div class="kz-dialog-btns" style="justify-content:flex-end"><button class="xp-btn default" type="button" data-a="ok">OK</button><button class="xp-btn" type="button" data-a="cancel">Cancel</button></div></div>`;
       root.querySelector('.kz-dialog-ico').appendChild(iconCanvas('folder', 2, { shadow: true }));
@@ -417,7 +417,7 @@ export function createShell(stage, wm) {
     const hide = () => { clearTimeout(tipT); tipEl && tipEl.remove(); tipEl = null; };
     target.addEventListener('pointerleave', hide); target.addEventListener('pointerdown', hide);
   }
-  tip(bar.querySelector('[data-t="net"]'), 'Kayzee Net is connected\nSpeed: 56 kbps of pure nostalgia\nSignal: excellent, weather permitting');
+  tip(bar.querySelector('[data-t="net"]'), 'Khush Net is connected\nSpeed: 56 kbps of pure nostalgia\nSignal: excellent, weather permitting');
   tip(volBtn, () => (S.isMuted() ? 'Volume: muted' : `Volume: ${Math.round(S.getVolume() * 100)}%`));
   tip(fxBtn, 'Visual effects: film grain and CRT scan lines');
   tip(todBtn, () => `Time of day: ${TOD_NAME[stage.getTimeOfDay()] || 'Day'}`);
@@ -683,7 +683,7 @@ export function createShell(stage, wm) {
       balloonShown = true;
       setTimeout(() => {
         if (!desktopOn) return;
-        balloon('Welcome to Kayzee XP', mobile ? 'Tap My Resume twice to see my CV.' : 'Double-click My Resume to see my CV.', () => openApp('resume'));
+        balloon('Welcome to Khush XP', mobile ? 'Tap My Resume twice to see my CV.' : 'Double-click My Resume to see my CV.', () => openApp('resume'));
       }, 1600);
     }
   }
@@ -709,7 +709,7 @@ export function createShell(stage, wm) {
     let scr = document.getElementById('kz-off');
     if (!scr) {
       scr = h('div', 'kz-screen'); scr.id = 'kz-off';
-      scr.innerHTML = `<div class="off-saving"><div class="kz-logo small"></div><div class="wordmark"><span class="wm-name">Kayzee</span><span class="wm-xp">xp</span></div><p>Kayzee XP is shutting down…</p></div>
+      scr.innerHTML = `<div class="off-saving"><div class="kz-logo small"></div><div class="wordmark"><span class="wm-name">Khush</span><span class="wm-xp">xp</span></div><p>Khush XP is shutting down…</p></div>
         <div class="off-safe"><p>It's now safe to close this tab.</p><button class="xp-btn" type="button">Restart</button></div>`;
       document.body.appendChild(scr);
       paintLogo(scr.querySelector('.kz-logo'), 4);
@@ -753,7 +753,7 @@ export function createShell(stage, wm) {
         tellParent({ kz: 'ready' });
         if (target) {
           if (target.project) openProjectById(target.project, {}, { large: true });      // a video project opens in Media Player, not as a web page
-          else if (!APPS.includes(target.id) && !['games', 'welcome', 'display', 'run'].includes(target.id)) wm.showError(`Kayzee XP cannot find '${target.id}'. Make sure you typed the name correctly, and then try again.`, 'Check the link you followed.');
+          else if (!APPS.includes(target.id) && !['games', 'welcome', 'display', 'run'].includes(target.id)) wm.showError(`Khush XP cannot find '${target.id}'. Make sure you typed the name correctly, and then try again.`, 'Check the link you followed.');
           else openApp(target.id, target.args);
         }
         return;

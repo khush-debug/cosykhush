@@ -1,4 +1,4 @@
-// Structured résumé data for Kayzee XP (the on-screen CV and the About Me window).
+// Structured résumé data for Khush XP (the on-screen CV and the About Me window).
 // Kept in step with the master CV (~/skill/cv/Kshitiz_Mittal_CV.tex). Only facts Kshitiz has given or published.
 // Deliberately excluded: phone number, any visa / immigration information.
 // Email and LinkedIn are NOT stored here: apps read them from ctx.site settings
@@ -6,7 +6,7 @@
 
 export const resume = {
   name: 'Kshitiz Mittal',
-  nickname: 'Kayzee',
+  nickname: 'Khush',
   tagline: 'PR & Communications | Content & Social Media | Brand Storytelling',
   location: 'Dundalk, Co. Louth, Ireland',
 

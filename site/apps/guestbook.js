@@ -36,7 +36,7 @@ export default {
     let mine = readMine();  // this visitor's own entries that the server does not show (yet)
     let loadError = false;
     let sending = false;
-    let nick = 'Kayzee';
+    let nick = 'Khush';
 
     // ---- the book
     const lead = h('p', { class: 'gb-lead' });

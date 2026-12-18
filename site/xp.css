@@ -1,4 +1,4 @@
-/* Kayzee XP — shared "Voxel Luna" controls (owned by core). Original CSS; class names are the contract.
+/* Khush XP — shared "Voxel Luna" controls (owned by core). Original CSS; class names are the contract.
    Every rule is scoped to an .xp-* class so apps can opt in per element. Tokens come from style.css (:root). */
 
 :root {

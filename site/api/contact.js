@@ -38,10 +38,10 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: process.env.CONTACT_FROM || 'Kayzee XP <onboarding@resend.dev>',
+          from: process.env.CONTACT_FROM || 'Khush XP <onboarding@resend.dev>',
           to: to.split(',').map((s) => s.trim()).filter(Boolean),
           reply_to: from,
-          subject: `[Kayzee XP] ${subject}`,
+          subject: `[Khush XP] ${subject}`,
           text: `From: ${from}\nIP: ${ip}\n\n${message}\n`,
         }),
       }, 8000);

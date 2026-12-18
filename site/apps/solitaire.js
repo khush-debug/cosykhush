@@ -1,11 +1,11 @@
-// Solitaire (Klondike) for Kayzee XP. Original card faces, a pixel grass-hill card back,
+// Solitaire (Klondike) for Khush XP. Original card faces, a pixel grass-hill card back,
 // a sunny grass felt and an original "tumble onto the lawn" win animation.
 
 const SUITS = ['S', 'H', 'D', 'C'];
 const RED = { H: 1, D: 1 };
 const RANKS = [null, 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const LS_PREF = 'kayzee-solitaire-pref';
-const LS_STATS = 'kayzee-solitaire-stats';
+const LS_PREF = 'khush-solitaire-pref';
+const LS_STATS = 'khush-solitaire-stats';
 
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } }
@@ -600,7 +600,7 @@ export default {
         <li><b>Drag</b> cards (or a run of face-up cards) to move them. <b>Double-click</b> a card to send it up.</li>
         <li>Click the deck to turn over ${drawN === 1 ? 'one card' : 'three cards'}. Aces hop up by themselves.</li>
         <li><b>Ctrl+Z</b> undoes, <b>F2</b> deals again.</li></ul>`);
-      else if (a === 'about') dialog('About Solitaire', `<p><b>Solitaire</b> for Kayzee XP.</p><p>Original card art and code. A fan homage to the classic patience game; not affiliated with any operating-system vendor.</p>`);
+      else if (a === 'about') dialog('About Solitaire', `<p><b>Solitaire</b> for Khush XP.</p><p>Original card art and code. A fan homage to the classic patience game; not affiliated with any operating-system vendor.</p>`);
     }
     function dialog(title, html) {
       modal.innerHTML = `<div class="sl-dlg" role="dialog" aria-label="${title}"><div class="sl-dlg-t">${title}</div><div class="sl-dlg-b">${html}</div><div class="sl-dlg-f"><button type="button" class="sl-btn default">OK</button></div></div>`;

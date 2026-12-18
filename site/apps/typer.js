@@ -2,8 +2,8 @@
 // Slips of copy come down the wire towards the print deadline; type a slip to file it before it lands.
 // All art (paper slips, teletype rail, printing press, pixel lettering) is drawn procedurally here.
 
-const LS_BEST = 'kayzee-typer-best';
-const LS_PREF = 'kayzee-typer-pref';
+const LS_BEST = 'khush-typer-best';
+const LS_PREF = 'khush-typer-pref';
 const MAX_MISS = 3, PER_LEVEL = 10, SPRINT_S = 60, COFFEE_S = 8;
 const FONT = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace';
 
@@ -704,7 +704,7 @@ export default {
           <li><b>60-second sprint</b> (Game menu): file as many slips as you can in a minute, then get your words per minute and accuracy.</li>
           <li><b>Esc</b> pauses when no slip is locked, <b>F2</b> starts a new edition.${mobile ? ' On a phone, tap the wire to bring the keyboard back.' : ''}</li>
         </ul>`);
-      else if (a === 'about') info('About Headline Rush', `<p><b>Headline Rush</b> for Kayzee XP.</p><p>A newsroom typing game. The art, the word list and the code are all original.</p>`);
+      else if (a === 'about') info('About Headline Rush', `<p><b>Headline Rush</b> for Khush XP.</p><p>A newsroom typing game. The art, the word list and the code are all original.</p>`);
     }
 
     // ---------------------------------------------------------------- menus

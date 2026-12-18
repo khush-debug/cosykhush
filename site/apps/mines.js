@@ -7,8 +7,8 @@ const LEVELS = {
   intermediate: { c: 16, r: 16, m: 40, label: 'Intermediate' },
   expert: { c: 30, r: 16, m: 99, label: 'Expert' },
 };
-const LS_BEST = 'kayzee-mines-best';
-const LS_PREF = 'kayzee-mines-pref';
+const LS_BEST = 'khush-mines-best';
+const LS_PREF = 'khush-mines-pref';
 const HEAD_H = 50, FRAME_PAD = 10, MENU_H = 22, MIN_CS = 16, MAX_CS = 40;
 
 // ------------------------------------------------------------------ palette (original)
@@ -518,7 +518,7 @@ export default {
         <li><b>Right-click</b> to plant a flag (again for <b>?</b>, again to clear).</li>
         <li><b>Both buttons</b>, <b>middle-click</b>, or a click on a number whose flags are all placed digs the neighbours.</li>
         <li>On touch: <b>tap</b> to dig, <b>long-press</b> to flag.</li></ul>`);
-      else if (a === 'about') dialog('About Mines', `<p><b>Mines</b> for Kayzee XP.</p><p>Original art and code. A fan homage to the classic grid puzzle; not affiliated with any operating-system vendor.</p>`);
+      else if (a === 'about') dialog('About Mines', `<p><b>Mines</b> for Khush XP.</p><p>Original art and code. A fan homage to the classic grid puzzle; not affiliated with any operating-system vendor.</p>`);
     }
     function dialog(title, html, buttons = [['OK', () => true]]) {
       modal.innerHTML = `<div class="mn-dlg" role="dialog" aria-label="${title}"><div class="mn-dlg-t">${title}</div><div class="mn-dlg-b">${html}</div><div class="mn-dlg-f"></div></div>`;

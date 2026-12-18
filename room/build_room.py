@@ -1,4 +1,4 @@
-# Kayzee XP room: procedural Blender scene -> preview render / lightmap bake + glTF export.
+# Khush XP room: procedural Blender scene -> preview render / lightmap bake + glTF export.
 # Run: Blender --background --factory-startup --python build_room.py -- preview|bake
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Euler

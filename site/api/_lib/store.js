@@ -23,9 +23,9 @@ const isAccessError = (e) => /access|private|public/i.test(String(e?.message));
 const notConfigured = () => Object.assign(new Error('storage_not_configured: set BLOB_READ_WRITE_TOKEN'), { code: 'storage_not_configured' });
 
 function pathname(name = 'site') {
-  if (access === 'private') return `kayzee-xp/${name}.json`;
-  const key = process.env.BLOB_READ_WRITE_TOKEN || process.env.SESSION_SECRET || 'kayzee-xp';
-  return `kayzee-xp/${name}-${createHmac('sha256', key).update(`${name}.json`).digest('hex').slice(0, 32)}.json`;
+  if (access === 'private') return `khush/${name}.json`;
+  const key = process.env.BLOB_READ_WRITE_TOKEN || process.env.SESSION_SECRET || 'khush';
+  return `khush/${name}-${createHmac('sha256', key).update(`${name}.json`).digest('hex').slice(0, 32)}.json`;
 }
 
 async function readSeed() {

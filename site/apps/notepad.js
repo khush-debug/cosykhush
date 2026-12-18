@@ -1,7 +1,7 @@
 // Notepad: a plain text window. Ships with Welcome.txt (a short guide for recruiters).
 import { h, setupRoot, menubar, statusbar, msgbox, downloadBlob } from './projects.kit.js';
 
-const WELCOME = (name = 'Kshitiz Mittal', nick = 'Kayzee') => `Welcome to ${nick} XP
+const WELCOME = (name = 'Khush', nick = 'Khush') => `Welcome to ${nick} XP
 ${'='.repeat(`Welcome to ${nick} XP`.length)}
 
 Hi, I'm ${name} ("${nick}"), a PR, content and brand storytelling graduate based in Dundalk, Ireland.
@@ -68,7 +68,7 @@ export default {
         { label: '&Status Bar', checked: () => !status.hidden, action: () => { status.hidden = !status.hidden; } },
       ] },
       { label: '&Help', items: [
-        { label: '&About Notepad', action: () => msgbox(root, { title: 'About Notepad', icon: 'info32', text: 'Notepad, version 1.0\n\nPart of Kayzee XP. Plain text, no fuss.' }) },
+        { label: '&About Notepad', action: () => msgbox(root, { title: 'About Notepad', icon: 'info32', text: 'Notepad, version 1.0\n\nPart of Khush XP. Plain text, no fuss.' }) },
       ] },
     ], { logo: false });
 

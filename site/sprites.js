@@ -1,4 +1,4 @@
-// Kayzee XP spike — original pixel-art sprite data + voxel models.
+// Khush XP spike — original pixel-art sprite data + voxel models.
 // One source of truth: every icon is a voxel volume. The 2D icon (title bar,
 // taskbar, dialog) is the orthographic front projection of that same volume.
 
@@ -540,7 +540,7 @@ export function buildPaint() {
   return flat(rows, { K: '#8b5a2b', w: '#e8c48e', r: '#e3392f', y: '#ffd23a', g: '#3fb64e', b: '#2f6fe0', p: '#c04fd8', H: '#c98a3a', m: '#bfc4cc', T: '#2b2b30' });
 }
 
-// Kayzee Explorer: globe with a gold orbit
+// Khush Explorer: globe with a gold orbit
 export function buildBrowser() {
   const S = 17, c = 8;
   const rows = gen(S, S, (x, y) => {

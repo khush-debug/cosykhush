@@ -1,4 +1,4 @@
-# Kayzee XP: build contract (read this before editing anything)
+# Khush XP: build contract (read this before editing anything)
 
 Static site with plain ES modules. There is no bundler and no React. Three.js r187 is loaded through the importmap in `index.html`.
 Hosting is Vercel: static files plus serverless functions in `/api/*.js`. Local dev runs `node dev/server.mjs`, which
@@ -68,7 +68,7 @@ Read it through `ctx.site` only. The backend serves it from Vercel Blob in produ
 
 ## Originality rules (hard)
 - No Microsoft logos, Bliss photo, XP sounds, or copied icons or games.
-- No MS product names. Use these names: "Kayzee Explorer" (browser), "Media Player", "Mail", "Mines", "Solitaire", "Pinball", "Paint", "Notepad".
+- No MS product names. Use these names: "Khush Explorer" (browser), "Media Player", "Mail", "Mines", "Solitaire", "Pinball", "Paint", "Notepad".
 - All game art must be original.
 
 ## Quality

@@ -1,4 +1,4 @@
-// Inbox Zero: an original paddle-and-ball game for Kayzee XP with an office / comms theme.
+// Inbox Zero: an original paddle-and-ball game for Khush XP with an office / comms theme.
 // The bricks are unread emails, the paddle is a little keyboard "Reply" bar and the ball is a
 // cursor-blue ball. All art is drawn procedurally here (no external assets), physics runs on a
 // fixed timestep so the game plays the same at any frame rate.
@@ -74,7 +74,7 @@ const PY = 276, PH = 7, PW = 40, PW_WIDE = 62;
 const BR = 3, CAP_W = 16, CAP_H = 9;
 const DT = 1 / 120, MINV = 0.24, KEY_SPEED = 270, CAP_FALL = 58;
 const T_COFFEE = 15, T_SNOOZE = 10, SNOOZE_MUL = 0.6, MAX_BALLS = 9, MAX_LIVES = 5, MAX_MULT = 8;
-const LS_BEST = 'kayzee-inbox-best', LS_SND = 'kayzee-inbox-sound';
+const LS_BEST = 'khush-inbox-best', LS_SND = 'khush-inbox-sound';
 
 const NORMAL = ['cream', 'manila', 'sky', 'mint'];
 const KIND = {
@@ -745,7 +745,7 @@ export default {
           c.className = 'ib-capico'; el.replaceWith(c);
         });
       } else if (a === 'about') {
-        dialog('About Inbox Zero', `<p><b>Inbox Zero</b> for Kayzee XP.</p><p>Original art and code. ${LEVELS.length} levels of unread mail.</p><p>Best score: <b>${Math.max(best, score)}</b></p>`);
+        dialog('About Inbox Zero', `<p><b>Inbox Zero</b> for Khush XP.</p><p>Original art and code. ${LEVELS.length} levels of unread mail.</p><p>Best score: <b>${Math.max(best, score)}</b></p>`);
       }
     }
     function dialog(title, html) {

@@ -1,4 +1,4 @@
-// Kayzee XP Control Panel (admin). Plain ES module, no framework.
+// Khush XP Control Panel (admin). Plain ES module, no framework.
 import { normalizeUrl, toEmbedUrl, detectType, providerName, slugify, spotifyPlaylistId, youtubeId } from './embed.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -14,7 +14,7 @@ const el = (tag, props = {}, ...kids) => {
   for (const kid of kids.flat()) if (kid != null) n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return n;
 };
-const FAKE_HOST = 'http://www.kayzee.xp/projects/';
+const FAKE_HOST = 'http://www.khush.xp/projects/';
 
 // ------------------------------------------------------------------ sprites (from the site's voxel icon set)
 let SPR = null;
@@ -68,7 +68,7 @@ function markDirty() {
   const d = isDirty();
   $('#btn-save').disabled = !d;
   $('#cp-title').textContent = d ? 'Control Panel (unsaved changes)' : 'Control Panel';
-  document.title = (d ? '* ' : '') + 'Control Panel · Kayzee XP';
+  document.title = (d ? '* ' : '') + 'Control Panel · Khush XP';
   renderStatus();
 }
 
@@ -79,14 +79,14 @@ function renderStatus() {
   $('#status-right').textContent = isDirty() ? 'Unsaved changes' : lastSaved ? `Saved ${lastSaved.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Up to date';
   $('#sp-details').innerHTML = '';
   $('#sp-details').append(
-    el('b', {}, 'Kayzee XP'), el('br'),
+    el('b', {}, 'Khush XP'), el('br'),
     `${n} project${n === 1 ? '' : 's'} (${n - vis} hidden)`, el('br'),
     isDirty() ? el('span', { style: 'color:#a2400e' }, 'You have unsaved changes.') : 'All changes saved.',
   );
 }
 
 // ------------------------------------------------------------------ message box
-function msgbox({ title = 'Kayzee XP', text = '', list = null, kind = 'warn', buttons = [{ label: 'OK', value: true, def: true }] }) {
+function msgbox({ title = 'Khush XP', text = '', list = null, kind = 'warn', buttons = [{ label: 'OK', value: true, def: true }] }) {
   const modal = $('#mb-modal');
   $('#mb-title').textContent = title;
   const ic = $('#mb-icon');
@@ -160,7 +160,7 @@ $('#logon-form').addEventListener('submit', async (e) => {
 });
 
 async function logoff() {
-  if (isDirty() && !(await confirmBox('You have unsaved changes. Log off anyway and lose them?', 'Log off', { title: 'Log Off Kayzee XP' }))) return;
+  if (isDirty() && !(await confirmBox('You have unsaved changes. Log off anyway and lose them?', 'Log off', { title: 'Log Off Khush XP' }))) return;
   await api('/api/admin/logout', { method: 'POST', json: {} });
   site = null; savedJson = '';
   markDirty();
@@ -541,13 +541,13 @@ function liveOk({ status, data }, errEl) {
     : status === 0 ? 'Could not reach the server. Check your connection.'
     : (data.errors && data.errors.join(' ')) || 'The server could not do that. Try again in a moment.';
   if (errEl) errEl.textContent = msg;
-  else msgbox({ title: 'Kayzee XP', text: msg, kind: 'error' });
+  else msgbox({ title: 'Khush XP', text: msg, kind: 'error' });
   return false;
 }
 
 // ------------------------------------------------------------------ recruiter links
 // The room (the page recruiters land on) lives on its own address in production.
-const LINK_ORIGIN = location.hostname === 'kayzee-xp.vercel.app' ? 'https://kayzee-room.vercel.app' : location.origin;
+const LINK_ORIGIN = location.hostname === 'khush.vercel.app' ? 'https://khush-room.vercel.app' : location.origin;
 const linkUrl = (slug) => `${LINK_ORIGIN}/hi/${slug}`;
 const NOTE_MAX = 26;
 const OPEN_FIXED = [['', 'Nothing, just the desktop'], ['resume', 'My Resume'], ['projects', 'My Projects'], ['contact', 'Contact Me'], ['about', 'About Me'], ['music', 'My Music'], ['guestbook', 'Guestbook']];

@@ -1,4 +1,4 @@
-// Kayzee XP apps kit: shared Luna chrome for apps-owned windows.
+// Khush XP apps kit: shared Luna chrome for apps-owned windows.
 // Injected synchronously (no flash of unstyled content). Scoped under `.kx`,
 // a class that only apps-owned roots carry. Colours follow style.css (--luna-*).
 const svg = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
