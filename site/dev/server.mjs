@@ -26,6 +26,7 @@ if (!process.env.BLOB_READ_WRITE_TOKEN) console.log('[dev] no BLOB_READ_WRITE_TO
 
 // Same rewrites as vercel.json.
 const REWRITES = [
+  [/^\/$/, '/room/index.html'],
   [/^\/hi\/[^/]+\/?$/, '/room/index.html'], // per-recruiter links: the room page reads the slug from the path
 ];
 
