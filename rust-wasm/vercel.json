@@ -5,9 +5,9 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/room", "destination": "/index.html" },
-    { "source": "/desktop", "destination": "/index.html" },
-    { "source": "/hi/:slug", "destination": "/index.html" }
+    { "source": "/room", "destination": "/" },
+    { "source": "/desktop", "destination": "/" },
+    { "source": "/hi/:slug", "destination": "/" }
   ],
   "headers": [
     {
