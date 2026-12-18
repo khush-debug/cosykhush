@@ -132,6 +132,7 @@ const roomMat = new THREE.ShaderMaterial({
         float k = (1.0 - smoothstep(0.007, 0.019, o)) * (1.0 - smoothstep(0.03, 0.07, abs(vW.z - uScrC.z)));
         col *= 1.0 - uLip * 0.80 * k;
       }
+      col = mix(vec3(0.025, 0.016, 0.012), col, clamp(ina + inb, 0.0, 1.0));
       gl_FragColor = vec4(col, 1.0);
     }`,
   side: THREE.DoubleSide,
@@ -350,7 +351,7 @@ const lookTarget = camPos0.clone().addScaledVector(fwdA, camPos0.distanceTo(scre
 camera.up.copy(camUp);
 function roomFov() {
   const aspect = innerWidth / innerHeight;
-  return aspect >= 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(MAX_FOV) / 2) / aspect)) : MAX_FOV;
+  return aspect < 1 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(MAX_FOV) / 2) / aspect)) : MAX_FOV;
 }
 function fitFov() { camera.aspect = innerWidth / innerHeight; camera.fov = roomFov(); camera.updateProjectionMatrix(); }
 fitFov(); camera.position.copy(camPos0); camera.lookAt(lookTarget);
