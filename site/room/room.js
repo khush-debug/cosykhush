@@ -142,7 +142,8 @@ const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 768
 const g = scr.getContext('2d');
 const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace;
 const desk = new Image(); desk.src = '/room/desktop.jpg';
-let power = 0, bootT = -1;
+let power = 1, bootT = 4;
+desk.addEventListener('load', () => { if (!saver && bootT >= 3.4) { drawScreen(); scrTex.needsUpdate = true; kick(); } });
 function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 let saver = false; const sv = { x: 300, y: 200, vx: 150, vy: 110, hue: 28 };
 function drawSaver(dt) {

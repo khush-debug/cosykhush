@@ -129,7 +129,7 @@ export function createWM(stage) {
       wins.push(this);
       restack();
       // open: fly out of the icon / taskbar / start menu with a slight rotation
-      if (opts.instant || stage.shot) { this.applyPose(this.restPose()); }
+      if (opts.instant || stage.instant || stage.shot) { this.applyPose(this.restPose()); }
       else this.animate(this.fromPose(opts), null, 430, easeOut);
       emit('open', this);
       focus(this);

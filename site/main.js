@@ -439,7 +439,7 @@ const desk = { scaleAt: (z) => (D - z) / D };
 const frameHooks = new Set();
 const handlers = { openIcon: null, desktopMenu: null, desktopClick: null, iconMenu: null };
 const stage = {
-  THREE, CSS3DObject, camera, scene, fxScene, cssScene, D, view, rest: REST_LIVE, shot: SHOT,
+  THREE, CSS3DObject, camera, scene, fxScene, cssScene, D, view, rest: REST_LIVE, shot: SHOT, instant: SHOT || params.has('instant'),
   mobile: MOBILE, touch: IS_TOUCH, phone: PHONE,
   layers: { SHADOW: LAYER_SHADOW }, SLAB, SLAB_TOTAL, slabGeometry, faceGeometry, slabMaterial, boxGeo, proxyMat,
   deskToWorld, desk, markFx, markCss, markShadow,
