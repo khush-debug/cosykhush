@@ -825,7 +825,10 @@ function frame(now) {
   if (live && now - revealAt > 560) lipCur = 1; else if (!live && lipCur < 0.004) lipCur = 0;
   roomMat.uniforms.uLip.value = lipCur;
   composer.render();
-  if (firstFrame) { firstFrame = false; poster.classList.add('gone'); document.getElementById('loadbar').classList.add('gone'); window.__ready = true; hit('open'); }
+  if (firstFrame) {
+    firstFrame = false; poster.classList.add('gone'); document.getElementById('loadbar').classList.add('gone'); window.__ready = true; hit('open');
+    const pf = document.createElement('link'); pf.rel = 'prefetch'; pf.href = siteUrl(linkTarget); document.head.appendChild(pf);
+  }
   if (live && now - revealAt > 700) { running = false; return; }
   requestAnimationFrame(frame);
 }
