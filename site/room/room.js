@@ -566,28 +566,22 @@ async function openLane() {
   usedFast = true; seen('fastlane');
   lane.classList.add('on'); setHover(null);
   if (laneBuilt) return; laneBuilt = true;
-  const site = await siteP, st = site.settings || {}, body = document.getElementById('lane-body');
+  const body = document.getElementById('lane-body');
   body.textContent = '';
-  body.append(el('h1', null, st.displayName || 'Khushman Singh Gill'), el('p', 'role', st.role || ''), el('p', 'about', st.about || ''));
+  body.append(
+    el('h1', null, 'Open main portfolio?'),
+    el('p', 'role', 'https://khushgill.vercel.app/'),
+    el('p', 'about', 'Continue to Khushman Singh Gill’s full portfolio for résumé, services, and selected works.')
+  );
   const row = el('div', 'row');
-  const cv = el('a', 'go primary', 'Download CV (PDF)'); cv.href = st.resumePdfUrl || '/room/Kshitiz_Mittal_CV.pdf'; cv.download = 'Kshitiz_Mittal_CV.pdf'; cv.target = '_blank'; cv.rel = 'noopener';
-  cv.addEventListener('click', () => seen('cv-download'));
-  row.append(cv);
-  if (st.contactEmail) { const m = el('a', 'go', 'Email me'); m.href = 'mailto:' + st.contactEmail; row.append(m); }
-  if (st.linkedin) { const l = el('a', 'go', 'LinkedIn'); l.href = st.linkedin; l.target = '_blank'; l.rel = 'noopener'; row.append(l); }
-  body.append(row, el('h2', null, 'Top work'));
-  const list = el('div', 'cards');
-  for (const p of (site.projects || []).filter((p) => p.visible !== false).slice(0, 3)) {
-    const c = el('button', 'card'); c.type = 'button';
-    if (p.cover) { const im = el('img', 'pic'); im.src = p.cover; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => im.remove(), { once: true }); c.append(im); }
-    c.append(el('span', 'cat', [p.category, p.year].filter(Boolean).join(' · ')), el('strong', null, p.title), el('span', 'desc', p.description || ''), el('span', 'open', 'Open on the computer ›'));
-    c.addEventListener('click', (e) => { e.stopPropagation(); closeLane(); enter(true, { id: 'project:' + p.id }); });
-    list.append(c);
-  }
-  body.append(list);
-  const all = el('button', 'go wide', 'See everything on the computer ›'); all.type = 'button';
-  all.addEventListener('click', (e) => { e.stopPropagation(); closeLane(); enter(true); });
-  body.append(all);
+  const confirmBtn = el('a', 'go primary', 'Confirm ›');
+  confirmBtn.href = 'https://khushgill.vercel.app/';
+  confirmBtn.addEventListener('click', () => { seen('portfolio-confirm'); closeLane(); });
+  const cancelBtn = el('button', 'go', 'Cancel');
+  cancelBtn.type = 'button';
+  cancelBtn.addEventListener('click', (e) => { e.stopPropagation(); closeLane(); });
+  row.append(confirmBtn, cancelBtn);
+  body.append(row);
 }
 function closeLane() { lane.classList.remove('on'); }
 document.getElementById('fast').addEventListener('click', (e) => { e.stopPropagation(); if (zoomed) leave(); openLane(); });
