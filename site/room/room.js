@@ -815,7 +815,7 @@ function frame(now) {
       } else { camera.up.copy(camUp); setFov(roomFov()); }
     }
   } else if (!zoomed) {
-    par.set(Math.sin(t * 0.21) * 0.010 + mouse.x * 0.028, Math.sin(t * 0.17 + 1.3) * 0.007 + mouse.y * 0.016, 0);
+    par.set(Math.sin(t * 0.21) * 0.010 + mouse.x * 0.056, Math.sin(t * 0.17 + 1.3) * 0.007 + mouse.y * 0.032, 0);
     camera.position.copy(camPos0).add(par); camera.lookAt(lookTarget);
   }
   const live = zoomed && !zoom && crt.classList.contains('on');
