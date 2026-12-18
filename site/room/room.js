@@ -50,7 +50,7 @@ const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
 const [meta, gltf, texA] = await Promise.all([
   fetch('/room/room.json').then((r) => r.json()).then((m) => { prog.meta = 1; showP(); return m; }),
   gltfLoader.loadAsync('/room/room.glb', (e) => { if (e.total) { prog.glb = e.loaded / e.total; showP(); } }).then((g) => { prog.glb = 1; showP(); return g; }),
-  loadTex('/room/projA.jpg').then((t) => { prog.a = 1; showP(); return t; }),
+  loadTex('/room/projA.jpg?v=2').then((t) => { prog.a = 1; showP(); return t; }),
 ]);
 
 function projector(c) {
@@ -532,7 +532,7 @@ function party(msg) { glowMat.uniforms.uParty.value = 1; clearTimeout(partyT); p
 
 // lamp switch: the same seat render with the lamp off, loaded on first use
 let lampTarget = 1, lampCur = 1, offReq = null;
-function loadOff() { return offReq || (offReq = loadTex('/room/projA_off.jpg').then((t) => { roomMat.uniforms.tAoff.value = t; roomMat.uniforms.uHasOff.value = 1; }).catch(() => { offReq = null; })); }
+function loadOff() { return offReq || (offReq = loadTex('/room/projA_off.jpg?v=2').then((t) => { roomMat.uniforms.tAoff.value = t; roomMat.uniforms.uHasOff.value = 1; }).catch(() => { offReq = null; })); }
 function click() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext; click.ctx = click.ctx || new AC();
