@@ -213,7 +213,7 @@ export default {
             <div class="mu-head-txt">
               <div class="mu-kind">Playlist</div>
               <h1 class="mu-name">My Shazam Tracks</h1>
-              <div class="mu-meta"><span class="mu-owner">!Kshitiz</span><span class="mu-count"></span></div>
+              <div class="mu-meta"><span class="mu-owner">Khush</span><span class="mu-count"></span></div>
               <div class="mu-desc">Songs I Shazamed out in the wild, then kept on repeat.</div>
               <a class="xp-btn mu-listen mu-spotify-link" target="_blank" rel="noopener noreferrer" title="Open My Shazam Tracks on open.spotify.com"><span class="mu-listen-ico"></span>Listen on Spotify</a>
             </div>
@@ -295,7 +295,7 @@ export default {
       const d = st.data;
       root.querySelectorAll('.mu-spotify-link').forEach((a) => { a.href = playlistUrl(); });
       els.name.textContent = (d && d.name) || 'My Shazam Tracks';
-      els.owner.textContent = (d && d.owner) || '!Kshitiz';
+      els.owner.textContent = (d && d.owner) || 'Khush';
       const total = st.tracks.reduce((a, t) => a + (t.ms || 0), 0);
       els.count.textContent = st.tracks.length ? `${st.tracks.length} songs, ${fmtTotal(total)}` : '';
       setCover(els.cover, d && d.cover, 96);

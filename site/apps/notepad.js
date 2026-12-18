@@ -1,10 +1,10 @@
 // Notepad: a plain text window. Ships with Welcome.txt (a short guide for recruiters).
 import { h, setupRoot, menubar, statusbar, msgbox, downloadBlob } from './projects.kit.js';
 
-const WELCOME = (name = 'Khush', nick = 'Khush') => `Welcome to ${nick} XP
+const WELCOME = (name = 'Khushman Singh Gill', nick = 'Khush') => `Welcome to ${nick} XP
 ${'='.repeat(`Welcome to ${nick} XP`.length)}
 
-Hi, I'm ${name} ("${nick}"), a PR, content and brand storytelling graduate based in Dundalk, Ireland.
+Hi, I'm ${name} ("${nick}"), a Frontend Developer, UI/UX Designer, Brand Strategist, and Graphic Designer based in Punjab, India.
 
 If you're here to hire, double-click any of these on the desktop:
 

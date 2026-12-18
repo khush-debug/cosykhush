@@ -32,8 +32,8 @@ export function createShell(stage, wm) {
         <div class="msg">
           <span class="bigicon"></span>
           <div class="msgtext">
-            <p class="lead">Hi, I'm Khush — PR, content &amp; brand storytelling.<br>Want to see my résumé?</p>
-            <p class="role"><b>Khush</b><br>PR &amp; Communications · Content &amp; Social Media · Brand Storytelling</p>
+            <p class="lead">Hi, I'm Khushman — frontend dev, UI/UX &amp; brand strategy.<br>Want to see my résumé?</p>
+            <p class="role"><b>Khushman Singh Gill</b><br>Frontend Developer · UI/UX Designer · Brand Strategist · Graphic Designer</p>
           </div>
         </div>
         <div class="row">
@@ -431,7 +431,7 @@ export function createShell(stage, wm) {
     const el = h('div', 'kz-menu kz-start');
     el.setAttribute('role', 'menu');
     el.innerHTML = `
-      <div class="sm-head"><span class="sm-pic"></span><span class="sm-name">Kshitiz Mittal</span></div>
+      <div class="sm-head"><span class="sm-pic"></span><span class="sm-name">Khushman Gill</span></div>
       <div class="sm-cols">
         <div class="sm-left"></div>
         <div class="sm-right"></div>

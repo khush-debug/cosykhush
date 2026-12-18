@@ -457,7 +457,7 @@ let bearPokes = 0;
 Object.assign(ACT, {
   bear: { tip: 'Hello', run: () => toast(++bearPokes >= 5 ? 'Okay, okay. He likes you.' : 'He has sat through every draft.') },
   trophy: { tip: 'Trophy', run: () => toast('Awarded for most browser tabs open at once.') },
-  globe: { tip: 'Globe', run: () => toast('Arunachal Pradesh to Dundalk. Long commute.') },
+  globe: { tip: 'Globe', run: () => toast('Punjab, India · Global Scope.') },
   robot: { tip: 'Robot', run: () => { beep(); toast('BEEP. Portfolio compiled. Zero errors.'); } },
   alarm: { tip: 'What time is it?', run: () => toast(`It is ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Good moment to send an interview invite.`) },
   mug: { tip: 'Mug', run: () => toast('Empty. A deadline must be close.') },
@@ -568,7 +568,7 @@ async function openLane() {
   if (laneBuilt) return; laneBuilt = true;
   const site = await siteP, st = site.settings || {}, body = document.getElementById('lane-body');
   body.textContent = '';
-  body.append(el('h1', null, st.displayName || 'Kshitiz Mittal'), el('p', 'role', st.role || ''), el('p', 'about', st.about || ''));
+  body.append(el('h1', null, st.displayName || 'Khushman Singh Gill'), el('p', 'role', st.role || ''), el('p', 'about', st.about || ''));
   const row = el('div', 'row');
   const cv = el('a', 'go primary', 'Download CV (PDF)'); cv.href = st.resumePdfUrl || '/room/Kshitiz_Mittal_CV.pdf'; cv.download = 'Kshitiz_Mittal_CV.pdf'; cv.target = '_blank'; cv.rel = 'noopener';
   cv.addEventListener('click', () => seen('cv-download'));

@@ -61,7 +61,7 @@ export default {
         { label: '&Mute', checked: () => !!(video && video.muted), disabled: () => !video, action: () => mute() },
       ] },
       { label: '&Help', items: [
-        { label: '&About Media Player', action: () => msgbox(root, { title: 'About Media Player', icon: 'info32', text: 'Media Player, version 1.0\n\nPlays Kshitiz\'s video work and shows his pictures.' }) },
+        { label: '&About Media Player', action: () => msgbox(root, { title: 'About Media Player', icon: 'info32', text: 'Media Player, version 1.0\n\nPlays Khushman\'s video work and shows his pictures.' }) },
       ] },
     ], { logo: false });
 

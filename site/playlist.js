@@ -1,7 +1,7 @@
 // Snapshot of the real playlist (from docs/playlist-snapshot.json, first 12 rows)
 export const PLAYLIST = {
  "name": "My Shazam Tracks",
- "owner": "!Kshitiz",
+ "owner": "Khush",
  "cover": "https://mosaic.scdn.co/640/ab67616d00001e0204622747e5c1d49a3a05aa73ab67616d00001e0225c5ef1f91a7c42310842be1ab67616d00001e0238974737cba5770d9dba1cd6ab67616d00001e02dace28f8bd8585a21fc58088",
  "tracks": [
   {

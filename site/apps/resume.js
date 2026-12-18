@@ -116,7 +116,7 @@ export default {
         { label: '&Actual Size', checked: () => !fit && Math.abs(zoom - 1) < 0.01, action: () => setZoom(1) },
       ] },
       { label: '&Help', items: [
-        { label: '&About My Resume', action: () => msgbox(root, { title: 'About My Resume', icon: 'info32', text: 'My Resume, version 1.0\n\nA page viewer for Kshitiz Mittal\'s CV.\nClick the page to zoom, then drag to look around.' }) },
+        { label: '&About My Resume', action: () => msgbox(root, { title: 'About My Resume', icon: 'info32', text: 'My Resume, version 1.0\n\nA page viewer for Khushman Singh Gill\'s CV.\nClick the page to zoom, then drag to look around.' }) },
       ] },
     ]);
     const tools = toolbar([
