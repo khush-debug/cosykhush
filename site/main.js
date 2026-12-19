@@ -931,10 +931,10 @@ function scheduleNext(now, idle) {
 }
 function setPaused(p) {
   p = !!p;
-  if (p === paused) return;
-  paused = p;
-  if (p) { stopLoop(); }
-  else if (!document.hidden && !parentPaused) { stopLoop(); last = 0; rafId = requestAnimationFrame(loop); }
+  if (p) { paused = true; stopLoop(); return; }
+  if (parentPaused || document.hidden) return;
+  paused = false;
+  if (!rafId && !fpsTimer) { last = 0; rafId = requestAnimationFrame(loop); }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { stopLoop(); }
