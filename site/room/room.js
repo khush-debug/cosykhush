@@ -13,16 +13,22 @@ import { createRadio } from './radio.js';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
+const CONN = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+const SAVE_DATA = !!(CONN && CONN.saveData);
+const SLOW_NET = SAVE_DATA || !!(CONN && (/^(slow-)?2g$|^3g$/i.test(CONN.effectiveType || '') || (CONN.downlink > 0 && CONN.downlink < 2.0)));
+const DEBUG = params.has('debug');
 const ROOM_CORES = navigator.hardwareConcurrency || 4;
 const ROOM_MEM = navigator.deviceMemory || 4;
 const ROOM_PERF = (() => {
   if (SHOT) return 'ultra';
   const q = params.get('perf');
   if (q && ['ultra', 'balanced', 'lite', 'potato'].includes(q.toLowerCase())) return q.toLowerCase();
-  if (ROOM_CORES <= 2 || ROOM_MEM <= 2) return 'potato';
-  if (ROOM_CORES <= 4 || ROOM_MEM <= 4) return 'lite';
+  if (ROOM_CORES <= 2 || ROOM_MEM <= 2 || SAVE_DATA) return 'potato';
+  if (ROOM_CORES <= 4 || ROOM_MEM <= 4 || SLOW_NET) return 'lite';
   return 'balanced';
 })();
+const USE_SMALL_TEX = !SHOT && (SLOW_NET || ROOM_PERF === 'lite' || ROOM_PERF === 'potato' || innerWidth < 900);
+const DEFER_FILMS = !SHOT && (SLOW_NET || ROOM_PERF === 'lite' || ROOM_PERF === 'potato');
 const ROOM_DPR_CAP = ROOM_PERF === 'ultra' ? 2 : ROOM_PERF === 'balanced' ? 1.5 : ROOM_PERF === 'lite' ? 1.0 : 0.85;
 // The room is a 2800 px render: past roughly 1560 canvas pixels of height there is no more detail to show, only more
 // work for the graphics card (a 4K or Retina screen would otherwise draw three to four times the pixels for nothing).
@@ -58,10 +64,11 @@ function loadTex(url) {
 }
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/');
 const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+const INITIAL_PROJA = USE_SMALL_TEX ? '/room/projA_sm.jpg?v=1' : '/room/projA.jpg?v=3';
 const [meta, gltf, texA] = await Promise.all([
   fetch('/room/room.json').then((r) => r.json()).then((m) => { prog.meta = 1; showP(); return m; }),
   gltfLoader.loadAsync('/room/room.glb', (e) => { if (e.total) { prog.glb = e.loaded / e.total; showP(); } }).then((g) => { prog.glb = 1; showP(); return g; }),
-  loadTex('/room/projA.jpg?v=3').then((t) => { prog.a = 1; showP(); return t; }),
+  loadTex(INITIAL_PROJA).then((t) => { prog.a = 1; showP(); return t; }),
 ]);
 
 function projector(c) {
@@ -159,7 +166,7 @@ const roomMat = new THREE.ShaderMaterial({
 const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 768;
 const g = scr.getContext('2d');
 const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace;
-const desk = new Image(); desk.src = '/room/desktop.jpg?v=2';
+const desk = new Image(); desk.src = USE_SMALL_TEX ? '/room/desktop_sm.jpg?v=1' : '/room/desktop.jpg?v=2';
 let power = 1, bootT = 4, lastDeskAlpha = -1;
 desk.addEventListener('load', () => { if (!saver && bootT >= 3.4) { lastDeskAlpha = -1; drawScreen(); scrTex.needsUpdate = true; kick(); } });
 function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -661,6 +668,8 @@ function siteUrl(target) {
   if (target) { u.searchParams.set('open', target.id); if (target.args && target.args.shuffle) u.searchParams.set('shuffle', '1'); }
   else u.searchParams.set('desktop', '1');
   u.searchParams.set('room', '1');
+  u.searchParams.set('paused', '1'); // desktop initializes silently at 0 FPS until room stops its own loop
+  if (DEBUG) u.searchParams.set('debug', '1');
   return u.pathname + u.search;
 }
 function sendDesktop(msg) {
@@ -684,8 +693,10 @@ function reveal() {     // the live site goes on the glass only once it has draw
   if (!zoomed || !siteReady || crt.classList.contains('on')) return;
   if (queued) { tellSite(queued); queued = null; }
   crt.classList.add('on'); try { iframe.focus(); } catch (_) {}
+  revealAt = performance.now();
+  // Hand off rendering to the desktop iframe cleanly (stop room loop once CRT fade finishes)
   sendDesktop({ kz: 'resume' });
-  revealAt = performance.now(); kick();
+  kick();
 }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
@@ -769,11 +780,26 @@ function applyResize() {
   kick();
 }
 addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(applyResize); });
-// the close-up render streams in behind the scenes; the zoom uses it as soon as it is there
-loadTex('/room/projB.jpg').then((t) => { roomMat.uniforms.tB.value = t; roomMat.uniforms.uHasB.value = 1; kick(); }).catch(() => {});
-setTimeout(loadOff, 4000);
-setTimeout(loadFilm, 1200);
-setTimeout(() => radio.warm(), 6000);      // fetch the station list ahead of the first click on the radio
+// Progressive background upgrades after firstFrame so initial load never competes for bandwidth
+function warmHighRes() {
+  if (USE_SMALL_TEX && !SAVE_DATA && ROOM_PERF !== 'potato') {
+    loadTex('/room/projA.jpg?v=3').then((hi) => {
+      const old = roomMat.uniforms.tA.value;
+      roomMat.uniforms.tA.value = hi;
+      if (old && old !== hi) old.dispose();
+      kick();
+    }).catch(() => {});
+  }
+  const bUrl = (USE_SMALL_TEX || SAVE_DATA) ? '/room/projB_sm.jpg?v=1' : '/room/projB.jpg';
+  loadTex(bUrl).then((t) => { roomMat.uniforms.tB.value = t; roomMat.uniforms.uHasB.value = 1; kick(); }).catch(() => {});
+}
+setTimeout(warmHighRes, 2000);
+if (!DEFER_FILMS) {
+  setTimeout(loadOff, 9000);
+  setTimeout(loadFilm, 2500);
+}
+// Warm the boombox playlist lazily after idle so /api/spotify never sits on the critical path
+if (!SLOW_NET) setTimeout(() => radio.warm(), 12000);
 window.__kzRoom = { get radio() { return radio.state; }, get dpr() { return DPR; }, get film() { return film.visible; }, get ready() { return Object.fromEntries(Object.entries(films).map(([k, f]) => [k, f.v.readyState])); } };   // for tests
 
 // ---------------------------------------------------------------- who came by (no cookies, no IP kept): shown on the admin page
@@ -797,7 +823,7 @@ function hit(ev) {
 }
 addEventListener('pagehide', () => hit('end'));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hit('end'); running = false; sendDesktop({ kz: 'pause' }); }
+  if (document.hidden) { hit('end'); stopLoop(); sendDesktop({ kz: 'pause' }); }
   else if (zoomed && !zoom && crt.classList.contains('on')) { sendDesktop({ kz: 'resume' }); }
   else { last = performance.now(); kick(); }
 });
@@ -815,21 +841,47 @@ linkP.then((l) => {
 const ZF = Number(params.get('zf') || 0);   // debugging: hold the zoom part-way
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const t0 = performance.now();
-let last = t0, running = false, firstFrame = true, halfTick = false, lipCur = 0;
+let last = t0, running = false, rafHandle = 0, fpsTimer = 0, firstFrame = true, lipCur = 0;
+let dbgEl = null, dbgLast = 0, dbgFrames = 0, dbgFt = 0;
+if (DEBUG) {
+  dbgEl = document.createElement('pre');
+  dbgEl.id = 'kz-room-debug';
+  dbgEl.style.cssText = 'position:fixed;top:10px;right:10px;z-index:99;margin:0;padding:8px 10px;font:11px/1.35 ui-monospace,monospace;color:#e8fff0;background:rgba(10,16,12,.82);border:1px solid rgba(120,255,160,.45);border-radius:4px;pointer-events:none;white-space:pre';
+  document.body.appendChild(dbgEl);
+}
+function stopLoop() {
+  running = false;
+  if (rafHandle) { cancelAnimationFrame(rafHandle); rafHandle = 0; }
+  if (fpsTimer) { clearTimeout(fpsTimer); fpsTimer = 0; }
+}
+function targetIntervalMs(now) {
+  if (SHOT || zoom || firstFrame || (zoomed && !crt.classList.contains('on'))) return 0; // full 60 FPS during transitions
+  if (now - lastInput > 2500 && !pendingMove) return 125; // idle decorative: 8 FPS (true timer throttle)
+  if (ROOM_PERF === 'ultra') return 0;      // 60 FPS
+  if (ROOM_PERF === 'balanced') return 16;  // 45-60 FPS
+  if (ROOM_PERF === 'lite') return 33;      // 30 FPS
+  return 42;                                // 24 FPS
+}
+function scheduleNext(now) {
+  const minMs = targetIntervalMs(now);
+  if (minMs <= 0) { rafHandle = requestAnimationFrame(frame); return; }
+  fpsTimer = setTimeout(() => { fpsTimer = 0; if (running && !document.hidden) rafHandle = requestAnimationFrame(frame); }, minMs);
+}
 const look = new THREE.Vector3(), par = new THREE.Vector3();
 setTimeout(() => { if (bootT < 0) { bootT = 0; power = 0.001; } }, SHOT ? 0 : 900);
-setTimeout(() => { if (!zoom && !zoomed) hint.classList.add('on'); }, 2400);
 function kick() {
-  if (running || document.hidden) return;
+  if (document.hidden) return;
   // Never spin up the room WebGL loop while the live desktop occupies the CRT glass
   if (zoomed && !zoom && crt.classList.contains('on') && performance.now() - revealAt > 700) return;
-  running = true; last = performance.now(); requestAnimationFrame(frame);
+  if (fpsTimer) { clearTimeout(fpsTimer); fpsTimer = 0; rafHandle = requestAnimationFrame(frame); return; } // wake instantly from idle 8 FPS timer
+  if (running) return;
+  running = true; last = performance.now();
+  rafHandle = requestAnimationFrame(frame);
 }
 function frame(now) {
-  if (document.hidden) { running = false; return; }
-  // while the room just sits there (no pointer movement, no camera move) the slow drift, dust and twinkle are drawn at
-  // half rate: it looks the same and halves the load
-  if (!SHOT && !firstFrame && !zoom && !zoomed && now - lastInput > 1500 && (halfTick = !halfTick)) { requestAnimationFrame(frame); return; }
+  rafHandle = 0;
+  if (document.hidden) { stopLoop(); return; }
+  const ft0 = DEBUG ? performance.now() : 0;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = (now - t0) / 1000;
   if (bootT >= 0) { bootT += SHOT ? 6 : dt; power = Math.min(1, power + dt * 1.6); if (SHOT) power = 1; }
@@ -887,11 +939,23 @@ function frame(now) {
   roomMat.uniforms.uLip.value = lipCur;
   composer.render();
   if (firstFrame) {
-    firstFrame = false; poster.classList.add('gone'); document.getElementById('loadbar').classList.add('gone'); window.__ready = true; hit('open');
+    firstFrame = false; poster.classList.add('gone'); document.getElementById('loadbar').classList.add('gone');
+    if (!zoom && !zoomed) hint.classList.add('on');
+    window.__ready = true; hit('open');
     const pf = document.createElement('link'); pf.rel = 'prefetch'; pf.href = siteUrl(linkTarget); document.head.appendChild(pf);
   }
-  if (live && now - revealAt > 700) { running = false; return; }
-  requestAnimationFrame(frame);
+  if (DEBUG && dbgEl) {
+    dbgFrames++; dbgFt += performance.now() - ft0;
+    if (now - dbgLast > 500) {
+      const fps = dbgLast ? Math.round(dbgFrames * 1000 / Math.max(1, now - dbgLast)) : 0;
+      const ms = (dbgFt / Math.max(1, dbgFrames)).toFixed(2);
+      const heap = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB` : 'n/a';
+      dbgEl.textContent = `ROOM · ${ROOM_PERF.toUpperCase()}${USE_SMALL_TEX ? ' (sm)' : ''}\nFPS: ${fps} (cap ${targetIntervalMs(now) > 0 ? Math.round(1000 / targetIntervalMs(now)) : 60})\nFrame: ${ms} ms\nRes: ${renderer.domElement.width}×${renderer.domElement.height} (DPR ${DPR.toFixed(2)})\nLoops: room=${running ? 1 : 0} desk=${zoomed ? 1 : 0}\nDraws: ${renderer.info.render.calls} · Tris: ${renderer.info.render.triangles}\nHeap: ${heap}`;
+      dbgLast = now; dbgFrames = 0; dbgFt = 0;
+    }
+  }
+  if (live && now - revealAt > 700) { stopLoop(); return; }
+  scheduleNext(now);
 }
 kick();
 writeNotes();

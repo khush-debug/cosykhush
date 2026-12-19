@@ -142,7 +142,7 @@ export default {
         lcdSet('Ready', '0:00');
         autoplay(video);
       } else {
-        frame = h('iframe', { class: 'xp-iframe mp-frame', src: item.src, title: item.title || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
+        frame = h('iframe', { class: 'xp-iframe mp-frame', src: item.src, title: item.title || 'Video', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', referrerpolicy: 'strict-origin-when-cross-origin' });
         const spin = h('div', { class: 'mp-buffer' }, h('span', { class: 'mp-buffer-ring' }), h('span', { text: 'Connecting to media...' }));
         frame.addEventListener('load', () => { spin.remove(); lcdSet('Streaming', ''); }, { once: true });
         stage.append(frame, spin);

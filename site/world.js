@@ -97,7 +97,127 @@ export function grassUniforms() {
     uG3: { value: new THREE.Color('#6fc032') },
     uG4: { value: new THREE.Color('#a8c93e') },
     uTime: { value: 0 },
+    uMouseW: { value: new THREE.Vector2(0, 0) },
+    uMouseStrength: { value: 0 },
+    uGrassTex: { value: null },
   };
+}
+
+// ------------------------------------------------------------------ interactive grass picture textures (cached, seamless, zero network)
+let _grassPicTex = null;
+export function grassPictureTexture() {
+  if (_grassPicTex) return _grassPicTex;
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+  // Dark turf soil base (neutral luminance so uG1..uG4 Day/Sunset/Night tint it faithfully)
+  ctx.fillStyle = '#40453c';
+  ctx.fillRect(0, 0, S, S);
+  const rng = mulberry32(2026);
+  const drawBlade = (bx, by, len, w, bend, ang, shade, tipB, tint) => {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const tx = bx + ca * len + (-sa) * bend;
+    const ty = by + sa * len + ca * bend;
+    const mx = bx + ca * (len * 0.52) + (-sa) * (bend * 0.35);
+    const my = by + sa * (len * 0.52) + ca * (bend * 0.35);
+    const px = -sa * w, py = ca * w;
+    const g = ctx.createLinearGradient(bx, by, tx, ty);
+    const r0 = Math.round(62 * shade), g0 = Math.round(66 * shade), b0 = Math.round(58 * shade);
+    const r1 = Math.min(255, Math.round((198 + tint * 24) * tipB));
+    const g1 = Math.min(255, Math.round(206 * tipB));
+    const b1 = Math.min(255, Math.round((176 - tint * 18) * tipB));
+    g.addColorStop(0, `rgb(${r0},${g0},${b0})`);
+    g.addColorStop(0.55, `rgb(${Math.round((r0 + r1) * 0.54)},${Math.round((g0 + g1) * 0.56)},${Math.round((b0 + b1) * 0.50)})`);
+    g.addColorStop(1, `rgb(${r1},${g1},${b1})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(bx - px, by - py);
+    ctx.quadraticCurveTo(mx - px * 0.55, my - py * 0.55, tx, ty);
+    ctx.quadraticCurveTo(mx + px * 0.55, my + py * 0.55, bx + px, by + py);
+    ctx.closePath();
+    ctx.fill();
+  };
+  // Soft organic turf clumps for depth between blades
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * S, y = rng() * S, r = 10 + rng() * 26;
+    const lum = Math.round(78 + rng() * 68);
+    ctx.fillStyle = `rgba(${lum},${lum + 4},${lum - 6},0.22)`;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      if (x + ox + r < 0 || x + ox - r > S || y + oy + r < 0 || y + oy - r > S) continue;
+      ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 4,600 crisp layered curved grass blades wrapped seamlessly on all edges
+  for (let i = 0; i < 4600; i++) {
+    const x = rng() * S, y = rng() * S;
+    const len = 18 + rng() * 34 + (rng() < 0.10 ? 18 : 0);
+    const w = 1.6 + rng() * 2.1;
+    const ang = -Math.PI * 0.5 + (rng() - 0.5) * 2.3;
+    const bend = (rng() - 0.5) * len * 0.55;
+    const shade = 0.65 + rng() * 0.55;
+    const tipB = 0.72 + (i / 4600) * 0.42 + (rng() - 0.5) * 0.18;
+    const tint = (rng() - 0.5) * 0.9;
+    const pad = len + 8;
+    for (const ox of [-S, 0, S]) {
+      if (x + ox < -pad || x + ox > S + pad) continue;
+      for (const oy of [-S, 0, S]) {
+        if (y + oy < -pad || y + oy > S + pad) continue;
+        drawBlade(x + ox, y + oy, len, w, bend, ang, shade, tipB, tint);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  _grassPicTex = tex;
+  return tex;
+}
+
+let _ridgeTex = null;
+function grassRidgeTexture() {
+  if (_ridgeTex) return _ridgeTex;
+  const W = 1024, H = 160;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  const rng = mulberry32(404);
+  for (let i = 0; i < 1200; i++) {
+    const x = rng() * W;
+    const len = 36 + rng() * 96 + (rng() < 0.08 ? 24 : 0);
+    const w = 1.8 + rng() * 2.6;
+    const lean = (rng() - 0.5) * 34;
+    const lum = 0.68 + rng() * 0.42;
+    const r0 = Math.round(70 * lum), g0 = Math.round(76 * lum), b0 = Math.round(62 * lum);
+    const r1 = Math.min(255, Math.round(215 * lum)), g1 = Math.min(255, Math.round(224 * lum)), b1 = Math.min(255, Math.round(190 * lum));
+    const draw = (ox) => {
+      const bx = x + ox, by = H + 2;
+      const g = ctx.createLinearGradient(bx, by, bx + lean, by - len);
+      g.addColorStop(0, `rgb(${r0},${g0},${b0})`);
+      g.addColorStop(1, `rgb(${r1},${g1},${b1})`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(bx - w, by);
+      ctx.quadraticCurveTo(bx + lean * 0.35 - w * 0.5, by - len * 0.55, bx + lean, by - len);
+      ctx.quadraticCurveTo(bx + lean * 0.35 + w * 0.5, by - len * 0.55, bx + w, by);
+      ctx.closePath();
+      ctx.fill();
+    };
+    draw(0);
+    if (x < 40) draw(W);
+    if (x > W - 40) draw(-W);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  _ridgeTex = tex;
+  return tex;
 }
 
 // ------------------------------------------------------------------ sky dome
@@ -303,38 +423,171 @@ export function makeTerrain(uniforms, opts = {}) {
     const jrow = j * row;
     for (let i = 0; i < NX; i++) {
       const a = jrow + i, b = a + 1, c = a + row, d = c + 1;
-      idx[p++] = a; idx[p++] = c; idx[p++] = b;
-      idx[p++] = b; idx[p++] = c; idx[p++] = d;
+      // Counter-clockwise when viewed from +Y (since z decreases as j increases), so normals point UP (+Y)!
+      idx[p++] = a; idx[p++] = b; idx[p++] = c;
+      idx[p++] = b; idx[p++] = d; idx[p++] = c;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
+  if (!uniforms.uGrassTex.value) uniforms.uGrassTex.value = grassPictureTexture();
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKzW;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvKzW = (modelMatrix * vec4(transformed,1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKzW;\n' + NOISE_GLSL)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKzW;\nuniform sampler2D uGrassTex;\nuniform float uTime, uMouseStrength;\nuniform vec2 uMouseW;\n' + NOISE_GLSL)
       .replace('#include <color_fragment>', `
         #include <color_fragment>
         {
-          vec3 gc = kz_grass(vKzW.xz);
+          vec2 wp = vKzW.xz;
           float dist = length(vKzW - cameraPosition);
-          float fine = kz_noise(vKzW.xz * 0.21) * 0.6 + kz_noise(vKzW.xz * 0.07) * 0.4;
-          float fw = clamp(1.0 - dist / 5000.0, 0.0, 1.0);
-          gc *= mix(1.0, 0.70 + 0.55 * fine, fw);
-          // under the blades the ground is the shaded base of the turf; far away it IS the turf
-          gc *= mix(0.50, 0.98, smoothstep(900.0, 5200.0, dist));
-          diffuseColor.rgb = gc;
+          // Interactive breeze wave + bounded cursor parting/ripple over the grass picture (zero NaN/overflow)
+          vec2 wind = vec2(
+            sin(uTime * 1.45 + wp.x * 0.0038 + wp.y * 0.0029),
+            cos(uTime * 1.15 + wp.y * 0.0044 - wp.x * 0.0021)
+          ) * 6.5;
+          float push = 0.0;
+          vec2 uvOff = wind;
+          if (uMouseStrength > 0.002) {
+            vec2 md = wp - uMouseW;
+            if (abs(md.x) < 900.0 && abs(md.y) < 900.0) {
+              float mr = length(md);
+              if (mr < 900.0) {
+                float k = mr / 360.0;
+                push = exp(-k * k) * uMouseStrength;
+                vec2 mdir = mr > 1.0 ? md / mr : vec2(0.0, 1.0);
+                float ripple = sin(mr * 0.032 - uTime * 7.0) * 0.35 + 1.0;
+                uvOff += mdir * push * 58.0 * ripple;
+              }
+            }
+          }
+
+          // Multi-scale rotated picture sampling eliminates visible tiling near and far
+          vec2 uv1 = (wp + uvOff) * 0.0062;
+          vec2 p2 = mat2(0.80, -0.60, 0.60, 0.80) * (wp + uvOff * 0.65);
+          vec2 uv2 = p2 * 0.0022 + vec2(0.37, 0.71);
+          vec3 t1 = texture2D(uGrassTex, uv1).rgb;
+          vec3 t2 = texture2D(uGrassTex, uv2).rgb;
+          float bladeLum = mix(dot(t2, vec3(0.33, 0.44, 0.23)), dot(t1, vec3(0.33, 0.44, 0.23)), clamp(1.0 - dist / 4600.0, 0.30, 0.90));
+
+          // Tint the grass picture with the exact Daylight / Sunset / Night palette (uG1..uG4)
+          vec3 baseGrass = kz_grass(wp);
+          vec3 gc = baseGrass * mix(0.62, 1.65, clamp(bladeLum, 0.0, 1.0));
+          gc *= 1.0 + push * 0.20;
+          gc = mix(baseGrass * 0.96, gc, clamp(1.15 - dist / 6800.0, 0.35, 1.0));
+          diffuseColor.rgb = max(gc, baseGrass * 0.30);
         }`);
   };
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
   return mesh;
+}
+
+// Interactive picture-based grass crest ribbon (1 draw call, crisp spiky horizon blades that sway & bend for the cursor)
+export function makeGrassPicture({ camZ, uniforms }) {
+  const group = new THREE.Group();
+  const segs = 120;
+  const width = 12000;
+  const hBlade = 68;
+  // Single distant crest ribbon so there are zero mid-hill stripes, lit identically to the terrain by uLightTint
+  const zBands = [camZ - 4900];
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: {
+      uRidge: { value: grassRidgeTexture() },
+      uG1: uniforms.uG1, uG2: uniforms.uG2, uG3: uniforms.uG3, uG4: uniforms.uG4,
+      uTime: uniforms.uTime, uMouseW: uniforms.uMouseW, uMouseStrength: uniforms.uMouseStrength,
+      uLightTint: { value: new THREE.Color(1, 1, 1) },
+      uFogColor: { value: new THREE.Color('#bcd6ef') },
+      uFogNear: { value: 5200 }, uFogFar: { value: 52000 },
+    },
+    vertexShader: /* glsl */`
+      uniform float uTime, uMouseStrength; uniform vec2 uMouseW;
+      varying vec2 vUv; varying vec3 vW;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        float tip = uv.y;
+        float sway = sin(uTime * 1.65 + wp.x * 0.0045 + wp.z * 0.003) * 14.0
+                   + sin(uTime * 2.8 + wp.x * 0.011) * 5.0;
+        float push = 0.0;
+        float pushX = 0.0;
+        if (uMouseStrength > 0.002) {
+          vec2 md = wp.xz - uMouseW;
+          if (abs(md.x) < 900.0 && abs(md.y) < 900.0) {
+            float mr = length(md);
+            if (mr < 900.0) {
+              float k = mr / 340.0;
+              push = exp(-k * k) * uMouseStrength;
+              pushX = (mr > 1.0 ? md.x / mr : 0.0) * push * 48.0;
+            }
+          }
+        }
+        p.x += (sway + pushX) * tip * tip;
+        p.y -= push * 14.0 * tip * tip;
+        vW = (modelMatrix * vec4(p, 1.0)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uRidge;
+      uniform vec3 uG1, uG2, uG3, uG4, uFogColor, uLightTint;
+      uniform float uFogNear, uFogFar;
+      varying vec2 vUv; varying vec3 vW;
+      void main() {
+        vec4 tex = texture2D(uRidge, vec2(vUv.x * 11.0, vUv.y));
+        if (tex.a < 0.25) discard;
+        float lum = dot(tex.rgb, vec3(0.3, 0.45, 0.25));
+        vec3 base = mix(uG1, uG2, 0.55);
+        vec3 tip = mix(uG3, uG4, 0.40);
+        vec3 col = mix(base, tip, smoothstep(0.1, 0.92, vUv.y)) * mix(0.75, 1.25, lum) * uLightTint;
+        float fogD = length(vW - cameraPosition);
+        float fogF = smoothstep(uFogNear, uFogFar, fogD);
+        col = mix(col, uFogColor, fogF);
+        float fadeBase = smoothstep(0.0, 0.28, vUv.y);
+        gl_FragColor = vec4(col, tex.a * 0.90 * fadeBase);
+      }`,
+  });
+  for (let b = 0; b < zBands.length; b++) {
+    const z = zBands[b];
+    const scaleH = 1 + b * 0.45;
+    const pos = new Float32Array((segs + 1) * 2 * 3);
+    const uv = new Float32Array((segs + 1) * 2 * 2);
+    const idx = new Uint16Array(segs * 6);
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const x = (t - 0.5) * width;
+      const y = groundY(x, z) - 6;
+      const vi = i * 6, ui = i * 4;
+      pos[vi] = x; pos[vi + 1] = y; pos[vi + 2] = z;
+      pos[vi + 3] = x; pos[vi + 4] = y + hBlade * scaleH; pos[vi + 5] = z;
+      uv[ui] = t + b * 0.23; uv[ui + 1] = 0;
+      uv[ui + 2] = t + b * 0.23; uv[ui + 3] = 1;
+      if (i < segs) {
+        const a = i * 2, ii = i * 6;
+        idx[ii] = a; idx[ii + 1] = a + 1; idx[ii + 2] = a + 2;
+        idx[ii + 3] = a + 1; idx[ii + 4] = a + 3; idx[ii + 5] = a + 2;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const strip = new THREE.Mesh(geo, mat);
+    strip.renderOrder = 1;
+    group.add(strip);
+  }
+  group.count = 0;
+  group.userData.maxCount = 0;
+  group.userData.mode = 'picture';
+  group.userData.mat = mat;
+  group.userData.cancelBuild = () => {};
+  return group;
 }
 
 // ------------------------------------------------------------------ grass blades (cached geometry + progressive zero-alloc fill)
@@ -402,8 +655,7 @@ function writeBlade(mats, cols, i, px, py, pz, rx, ry, rz, sx, sy, sz, cr, cg, c
   cols[co + 2] = cb;
 }
 
-export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75, progressive = false, initialCount = 0, onChunk = null }) {
-  const rng = mulberry32(seed);
+export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75, progressive = false, useWorker = true, initialCount = 0, onChunk = null }) {
   const geo = bladeGeometry();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
@@ -434,52 +686,95 @@ export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75, pro
   if (!mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
   const mats = mesh.instanceMatrix.array;
   const cols = mesh.instanceColor.array;
-  const invMin = 1 / 430, invMax = 1 / 7400, invSpan = invMin - invMax;
-  const TAU = Math.PI * 2;
-  let built = 0, cancelled = false, timer = 0;
+  let built = 0, cancelled = false, timer = 0, worker = null;
 
-  function fillRange(start, end) {
-    const stop = Math.min(end, count);
-    for (let i = start; i < stop; i++) {
-      const L = 1 / (invMax + invSpan * rng());
-      const z = camZ - L;
-      const halfW = L * halfFov + 260;
-      const x = (rng() * 2 - 1) * halfW;
-      const y = groundY(x, z);
-      const f = Math.max(0.85, Math.pow(L / 1250, 0.62));
-      const h = (11 + rng() * 15 + (rng() < 0.08 ? 10 : 0)) * f;
-      const w = (1.7 + rng() * 1.5) * f;
-      const rx = (rng() - 0.5) * 0.7;
-      const ry = rng() * TAU;
-      const rz = (rng() - 0.5) * 0.7;
-      const b = 0.78 + rng() * 0.42;
-      const hs = (rng() - 0.5) * 0.16;
-      writeBlade(mats, cols, i, x, y - 1.5 * f, z, rx, ry, rz, w, h, w, b * (1 + hs), b, b * (1 - hs * 1.5));
-    }
-    built = stop;
+  function applyChunk(start, n, cMats, cCols) {
+    if (cancelled || start >= count) return;
+    const fit = Math.min(n, count - start);
+    mats.set(fit === n ? cMats : cMats.subarray(0, fit * 16), start * 16);
+    cols.set(fit === n ? cCols : cCols.subarray(0, fit * 3), start * 3);
+    if (start + fit > built) built = start + fit;
     mesh.count = built;
+    if (typeof mesh.instanceMatrix.addUpdateRange === 'function') {
+      mesh.instanceMatrix.addUpdateRange(start * 16, fit * 16);
+      mesh.instanceColor.addUpdateRange(start * 3, fit * 3);
+    }
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
-  }
-
-  const firstBatch = progressive ? Math.min(count, Math.max(6000, initialCount || Math.round(count * 0.35))) : count;
-  fillRange(0, firstBatch);
-
-  function pump() {
-    timer = 0;
-    if (cancelled || built >= count) return;
-    const t0 = performance.now();
-    // Stay under ~14ms per task slice so frames and input stay responsive
-    while (built < count && performance.now() - t0 < 12) {
-      fillRange(built, built + 4000);
-    }
     if (onChunk) onChunk(built, count);
-    if (built < count) timer = setTimeout(pump, 16);
   }
-  if (progressive && built < count) timer = setTimeout(pump, 32);
+
+  function runMainThread() {
+    const rng = mulberry32(seed);
+    const invMin = 1 / 430, invMax = 1 / 7400, invSpan = invMin - invMax;
+    const TAU = Math.PI * 2;
+    function fillRange(start, end) {
+      const stop = Math.min(end, count);
+      for (let i = start; i < stop; i++) {
+        const L = 1 / (invMax + invSpan * rng());
+        const z = camZ - L;
+        const halfW = L * halfFov + 260;
+        const x = (rng() * 2 - 1) * halfW;
+        const y = groundY(x, z);
+        const f = Math.max(0.85, Math.pow(L / 1250, 0.62));
+        const h = (11 + rng() * 15 + (rng() < 0.08 ? 10 : 0)) * f;
+        const w = (1.7 + rng() * 1.5) * f;
+        const rx = (rng() - 0.5) * 0.7;
+        const ry = rng() * TAU;
+        const rz = (rng() - 0.5) * 0.7;
+        const b = 0.78 + rng() * 0.42;
+        const hs = (rng() - 0.5) * 0.16;
+        writeBlade(mats, cols, i, x, y - 1.5 * f, z, rx, ry, rz, w, h, w, b * (1 + hs), b, b * (1 - hs * 1.5));
+      }
+      built = stop;
+      mesh.count = built;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
+    const firstBatch = progressive ? Math.min(count, initialCount) : count;
+    if (firstBatch > 0) fillRange(0, firstBatch);
+    else mesh.count = 0;
+    function pump() {
+      timer = 0;
+      if (cancelled || built >= count) return;
+      const t0 = performance.now();
+      while (built < count && performance.now() - t0 < 10) fillRange(built, built + 3000);
+      if (onChunk) onChunk(built, count);
+      if (built < count) timer = setTimeout(pump, 16);
+    }
+    if (progressive && built < count) timer = setTimeout(pump, 24);
+  }
+
+  // Prefer off-main-thread Web Worker with zero-copy transferable Float32Arrays
+  if (progressive && useWorker && typeof Worker !== 'undefined') {
+    mesh.count = 0;
+    try {
+      worker = new Worker(new URL('./world.worker.js', import.meta.url));
+      worker.onmessage = (ev) => {
+        const d = ev.data;
+        if (!d || cancelled) return;
+        if (d.kind === 'chunk') applyChunk(d.start, d.n, d.mats, d.cols);
+        else if (d.kind === 'done' && worker) { worker.terminate(); worker = null; }
+      };
+      worker.onerror = () => {
+        if (worker) { worker.terminate(); worker = null; }
+        if (!cancelled && built < count) runMainThread();
+      };
+      worker.postMessage({ kind: 'grass', count, camZ, seed, halfFov, chunkSize: Math.min(8000, Math.max(2500, Math.ceil(count / 6))) });
+    } catch (_) {
+      worker = null;
+      runMainThread();
+    }
+  } else {
+    runMainThread();
+  }
 
   mesh.userData.maxCount = count;
-  mesh.userData.cancelBuild = () => { cancelled = true; if (timer) { clearTimeout(timer); timer = 0; } };
+  mesh.userData.cancelBuild = () => {
+    cancelled = true;
+    if (timer) { clearTimeout(timer); timer = 0; }
+    if (worker) { try { worker.terminate(); } catch (_) {} worker = null; }
+  };
   mesh.receiveShadow = true;
   mesh.castShadow = false;
   mesh.frustumCulled = false;

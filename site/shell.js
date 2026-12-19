@@ -1,7 +1,7 @@
 // Khush XP shell (core): boot -> login -> desktop, taskbar, Start menu, tray, context menus, balloon tips,
 // and the small programs core owns (Welcome dialog, Games folder, error box, Display Properties).
 import { APPS } from './apps/index.js';
-import { iconCanvas } from './lib/icons.js';
+import { iconImg, iconCanvas } from './lib/icons.js';
 import { paintLogo, paintAvatar } from './lib/boot.js';
 
 const params = new URLSearchParams(location.search);
@@ -44,7 +44,7 @@ export function createShell(stage, wm) {
           </div>
         </div>
       </div>`;
-      root.querySelector('.bigicon').appendChild(iconCanvas('resume', 3, { shadow: true, bevel: true }));
+      root.querySelector('.bigicon').appendChild(iconImg('resume', 48, { shadow: true, bevel: true }));
       const chk = root.querySelector('.chk');
       const sync = () => { const on = store.get('kz.welcome', '1') !== '0'; chk.classList.toggle('off', !on); chk.setAttribute('aria-checked', String(on)); };
       sync();
@@ -69,7 +69,7 @@ export function createShell(stage, wm) {
       root.innerHTML = `<div class="kz-dialog">
         <div class="kz-dialog-msg"><span class="kz-dialog-ico"></span><div><p>${esc(a.message || 'Something went wrong.')}</p>${a.detail ? `<p class="kz-dialog-detail">${esc(a.detail)}</p>` : ''}</div></div>
         <div class="kz-dialog-btns"><button class="xp-btn default" type="button">OK</button></div></div>`;
-      root.querySelector('.kz-dialog-ico').appendChild(iconCanvas('error', 2, { shadow: true }));
+      root.querySelector('.kz-dialog-ico').appendChild(iconImg('error', 32, { shadow: true }));
       const ok = root.querySelector('button');
       ok.addEventListener('click', () => ctx.close());
       setTimeout(() => ok.focus({ preventScroll: true }), 60);
@@ -103,7 +103,7 @@ export function createShell(stage, wm) {
         <div class="kz-dialog-msg"><span class="kz-dialog-ico"></span><div><p>Type the name of a program, a folder, or a secret, and Khush XP will open it for you.</p></div></div>
         <form style="display:flex;gap:8px;align-items:center;margin-top:14px"><label for="kz-run-in">Open:</label><input id="kz-run-in" class="xp-input" style="flex:1;min-width:0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="try: help"></form>
         <div class="kz-dialog-btns" style="justify-content:flex-end"><button class="xp-btn default" type="button" data-a="ok">OK</button><button class="xp-btn" type="button" data-a="cancel">Cancel</button></div></div>`;
-      root.querySelector('.kz-dialog-ico').appendChild(iconCanvas('folder', 2, { shadow: true }));
+      root.querySelector('.kz-dialog-ico').appendChild(iconImg('folder', 32, { shadow: true }));
       const input = root.querySelector('input');
       const go = () => { const v = input.value; if (!v.trim()) return; ctx.sound('click'); ctx.close(); runCommand(v); };
       root.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); go(); });
@@ -525,7 +525,7 @@ export function createShell(stage, wm) {
       const t = p ? (p.type || 'page') : 'page';
       if (t === 'video') return openApp('media', { projectId: pid, ...extra }, opts);
       if (t === 'image') return openApp('media', { projectId: pid, mode: 'image', ...extra }, opts);
-      return openApp('browser', { projectId: pid }, opts);
+      return openApp('browser', { projectId: pid, previewFirst: !!extra.previewFirst }, opts);
     });
   }
   addEventListener('message', (e) => {
@@ -676,7 +676,8 @@ export function createShell(stage, wm) {
         const id = site && site.settings && site.settings.featured;
         const p = id && !featuredShown && ((site.projects || []).find((x) => x && x.id === id && x.visible !== false));
         // placed right of My Projects and below My Resume, so both icons stay in view beside it
-        if (p) { featuredShown = true; openProjectById(id, mobile ? {} : { rect: { x: Math.round(stage.view.w * 0.265), y: Math.round(stage.view.h * 0.318) } }, { large: true }); } else welcome();
+        // Use previewFirst so external sites (e.g. lallycomputers.vercel.app) don't stall initial desktop startup
+        if (p) { featuredShown = true; openProjectById(id, mobile ? {} : { rect: { x: Math.round(stage.view.w * 0.265), y: Math.round(stage.view.h * 0.318) } }, { large: true, previewFirst: true }); } else welcome();
       }).catch(welcome);
     }
     if (!deep && !balloonShown) {

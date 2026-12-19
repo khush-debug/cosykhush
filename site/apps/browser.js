@@ -189,12 +189,19 @@ export default {
       if (e.kind === 'project') {
         const p = projectOf(e);
         if (!p) { view.append(errorPage(urlOf(e))); setZone(false); setStatus('Done'); updateButtons(); return; }
+        if (e.previewOnly) {
+          setZone(true);
+          view.append(previewPage(p));
+          setStatus('Preview ready — click Open Live Site to load');
+          updateButtons();
+          return;
+        }
         setZone(true);
         const src = embedSrc(p.url);
         frame = h('iframe', {
           class: 'xp-iframe br-frame', title: p.title, src,
           allow: 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write',
-          allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy',
+          referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy',
         });
         frame._loaded = false;
         frame.addEventListener('load', () => { if (frame) frame._loaded = true; finishLoading(); });
@@ -214,6 +221,19 @@ export default {
       startLoading(urlOf(cur()));
       render();
       loadTimer = setTimeout(() => finishLoading(), 280);
+    }
+    function previewPage(p) {
+      const openLive = () => nav({ kind: 'project', id: p.id, previewOnly: false });
+      const btn = h('button', { class: 'xp-btn default', type: 'button', text: 'Open Live Site ›', style: { marginTop: '12px', padding: '7px 16px', fontSize: '13px', cursor: 'pointer' } });
+      btn.addEventListener('click', openLive);
+      const wrap = h('div', { class: 'br-page br-preview', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100%', padding: '24px', textAlign: 'center', boxSizing: 'border-box' } },
+        h('div', { style: { maxWidth: '460px', width: '100%', background: '#fff', border: '1px solid #c6ccd6', borderRadius: '6px', padding: '18px', boxShadow: '0 4px 16px rgba(0,0,0,.08)' } },
+          h('div', { style: { display: 'flex', justifyContent: 'center', marginBottom: '12px' } }, thumbEl(p, 260, 162)),
+          h('h1', { style: { margin: '0 0 4px', fontSize: '19px', color: '#1b3d8f' }, text: p.title }),
+          h('p', { style: { margin: '0 0 8px', fontSize: '12px', color: '#6b7280' }, text: [p.category, p.year, fakeUrl(p.id)].filter(Boolean).join(' · ') }),
+          p.description ? h('p', { style: { margin: '0', fontSize: '13px', lineHeight: '1.45', color: '#374151' }, text: p.description }) : null,
+          btn));
+      return wrap;
     }
     function loaderEl(p) {
       return h('div', { class: 'br-loader' },
@@ -298,7 +318,7 @@ export default {
 
     // ---------------------------------------------------------------- start
     let alive = true;
-    const first = ctx.args && ctx.args.projectId ? { kind: 'project', id: ctx.args.projectId } : { kind: 'home' };
+    const first = ctx.args && ctx.args.projectId ? { kind: 'project', id: ctx.args.projectId, previewOnly: !!ctx.args.previewFirst } : { kind: 'home' };
     updateButtons();
     setZone(false);
     hist.push(first); hi = 0;

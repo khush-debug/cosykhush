@@ -29,14 +29,17 @@ export function spriteURL(key, scale = 2, { shadow = true, bevel = false } = {})
   return urlCache.get(k);
 }
 
+const widthCache = new Map();
 // <img> of the sprite, `px` CSS pixels wide. Rendered at ~2 device px per sprite pixel so it stays crisp on HiDPI.
 export function iconImg(key, px = 16, { shadow = true, bevel } = {}) {
-  const f = voxFor(key).front();
-  const scale = Math.max(1, Math.round((px * 2) / f.w));
+  let fw = widthCache.get(key);
+  if (fw === undefined) { fw = voxFor(key).front().w; widthCache.set(key, fw); }
+  const scale = Math.max(1, Math.round((px * 2) / fw));
   const img = new Image();
   img.src = spriteURL(key, scale, { shadow, bevel: bevel ?? scale >= 3 });
   img.alt = '';
   img.draggable = false;
+  img.decoding = 'async';
   img.className = 'px-icon';
   img.style.width = px + 'px';
   img.style.height = 'auto';

@@ -20,6 +20,7 @@ import { createShell } from './shell.js';
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
 const FPS = params.has('fps');
+const DEBUG = params.has('debug');
 const EXPOSURE = 1.0;
 const FOV = 40;
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
@@ -140,22 +141,20 @@ const clouds = CLOUDS.map((c) => {
   return m;
 });
 
-// ground (adaptive density + progressive chunked generation so startup never blocks the main thread)
+// ground: interactive painted grass picture on the 3D hill + swaying horizon blade-silhouette strip
+// (replaces 180k–260k 3D instanced blades while keeping exact Day/Sunset/Night tinting, shadows, and fog)
 const grassU = W.grassUniforms();
 const terrain = W.makeTerrain(grassU, { nx: PERF.terrain[0], nz: PERF.terrain[1] });
 scene.add(terrain);
-const GRASS_COUNT = SHOT ? 460000
-  : ROOM ? PERF.grassRoom
-  : PHONE ? Math.round(PERF.grassMobile * Math.min(1, Math.max(0.55, (VW / VH) / 1.0)))
-  : PERF.grassDesktop;
-const grass = W.makeGrass({
-  count: GRASS_COUNT, camZ: D, uniforms: grassU,
-  halfFov: Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * VW / VH * 1.06,
-  progressive: !SHOT,
-  initialCount: Math.min(GRASS_COUNT, PERF.name === 'ultra' ? 45000 : PERF.name === 'balanced' ? 28000 : 12000),
-});
+const GRASS_COUNT = 0;
+const grass = W.makeGrassPicture({ camZ: D, uniforms: grassU });
 scene.add(grass);
-addEventListener('pagehide', () => { grass.userData.cancelBuild && grass.userData.cancelBuild(); });
+const _grassRay = new THREE.Raycaster();
+const _grassPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -W.GROUND0);
+const _grassHit = new THREE.Vector3();
+const _grassTarget = new THREE.Vector2(0, 0);
+let grassMouseEnergy = 0;
+addEventListener('pagehide', () => { stopLoop(); });
 
 // ------------------------------------------------------------------ voxel helpers
 const voxGeo = new RoundedBoxGeometry(1, 1, 1, 2, 0.06);
@@ -818,6 +817,17 @@ function applyState(st) {
   sky.material.uniforms.uSun.value.copy(st.skySun);
   clouds.forEach((c, i) => { const u = c.material.uniforms; u.uLit.value.copy(st.cloudLit); u.uShade.value.copy(st.cloudShade); u.uHazeCol.value.copy(st.cloudHaze); u.uSun.value.copy(st.cloudSun); u.uHaze.value = st.cloudHazeAmt[i]; });
   for (const k of GRASS_KEYS) grassU[k].value.copy(st.grass[k]);
+  if (grass.userData.mat) {
+    const gu = grass.userData.mat.uniforms;
+    gu.uFogColor.value.copy(st.fog);
+    // Match the crest ribbon's lighting tint directly to the scene sun + hemisphere rig across Day/Sunset/Night
+    const sunW = (st.sunI / 5.4) * 0.85, hemiW = (st.hemiI / 0.16) * 0.15;
+    gu.uLightTint.value.setRGB(
+      Math.min(1.2, st.sunColor.r * sunW + st.hemiSky.r * hemiW),
+      Math.min(1.2, st.sunColor.g * sunW + st.hemiSky.g * hemiW),
+      Math.min(1.2, st.sunColor.b * sunW + st.hemiSky.b * hemiW)
+    );
+  }
   stars.material.uniforms.uOpacity.value = st.stars; stars.visible = st.stars > 0.002;
   const du = disc.material.uniforms;
   du.uOpacity.value = st.discOp; du.uColor.value.copy(st.discColor); du.uGlow.value.copy(st.discGlow); du.uCore.value = st.discCore;
@@ -903,19 +913,32 @@ function setDPR(d) {
   markFx(); markShadow();
 }
 
-let paused = true, rafId = 0, last = 0, t0 = performance.now();
+let paused = true, rafId = 0, fpsTimer = 0, last = 0, t0 = performance.now();
 let simT = 0; // seconds of animation time (frozen while paused, so nothing jumps on resume)
-let parentPaused = false;
+let parentPaused = ROOM && params.has('paused');
+function stopLoop() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  if (fpsTimer) { clearTimeout(fpsTimer); fpsTimer = 0; }
+}
+function scheduleNext(now, idle) {
+  let minMs = 0;
+  if (idle) minMs = 125; // idle decorative rendering: 8 FPS (true timer throttle, not 60 Hz rAF skipping)
+  else if (PERF.name === 'balanced') minMs = 16; // 45-60 FPS
+  else if (PERF.name === 'lite') minMs = 33;     // 30 FPS
+  else if (PERF.name === 'potato') minMs = 42;   // 24 FPS
+  if (minMs <= 0) { rafId = requestAnimationFrame(loop); return; }
+  fpsTimer = setTimeout(() => { fpsTimer = 0; if (!paused && !document.hidden && !parentPaused) rafId = requestAnimationFrame(loop); }, minMs);
+}
 function setPaused(p) {
   p = !!p;
   if (p === paused) return;
   paused = p;
-  if (p) { cancelAnimationFrame(rafId); rafId = 0; }
-  else if (!document.hidden && !parentPaused) { last = 0; rafId = requestAnimationFrame(loop); }
+  if (p) { stopLoop(); }
+  else if (!document.hidden && !parentPaused) { stopLoop(); last = 0; rafId = requestAnimationFrame(loop); }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
-  else if (!paused && !parentPaused && !rafId) { last = 0; rafId = requestAnimationFrame(loop); }
+  if (document.hidden) { stopLoop(); }
+  else if (!paused && !parentPaused && !rafId && !fpsTimer) { last = 0; rafId = requestAnimationFrame(loop); }
 });
 // Strict parent-room lifecycle sync: halt WebGL loop, shadows and physics whenever the user returns to the room
 addEventListener('message', (e) => {
@@ -924,11 +947,12 @@ addEventListener('message', (e) => {
   else if (e.data.kz === 'resume') { parentPaused = false; setPaused(false); }
 });
 
-// frame stats (?fps overlay) + adaptive resolution
+// frame stats (?fps overlay or ?debug=1 developer diagnostic HUD) + adaptive resolution
 const stats = { frames: 0, acc: 0, win: [], dropped: false, el: null, lastShow: 0, fx0: 0, sh0: 0 };
-if (FPS) {
+if (FPS || DEBUG) {
   stats.el = document.createElement('div');
   stats.el.id = 'kz-fps';
+  if (DEBUG) stats.el.style.cssText = 'position:fixed;top:auto;left:auto;bottom:48px;right:10px;z-index:20;padding:8px 10px;font:11px/1.35 ui-monospace,monospace;color:#e8fff0;background:rgba(10,16,12,.84);border:1px solid rgba(120,255,160,.45);border-radius:4px;pointer-events:none;white-space:pre';
   document.body.appendChild(stats.el);
 }
 let adaptT = 0;
@@ -962,11 +986,13 @@ function applyProfile(name) {
   if (grass.count > maxGrass) grass.count = maxGrass;
   markFx(); markShadow();
 }
-function trackFrame(now, dt) {
-  stats.win.push(dt); if (stats.win.length > 120) stats.win.shift();
-  adaptT += dt;
-  // Automatic profile step-down with 4s cooldown
-  if (!SHOT && perfIdx < W.PERF_ORDER.length - 1 && adaptT > 4000 && stats.win.length >= 120) {
+function trackFrame(now, dt, isIdle = false) {
+  if (!isIdle) {
+    stats.win.push(dt); if (stats.win.length > 120) stats.win.shift();
+    adaptT += dt;
+  }
+  // Automatic profile step-down with 4s cooldown (active frames only — never punish idle 8 FPS sleep)
+  if (!SHOT && !isIdle && perfIdx < W.PERF_ORDER.length - 1 && adaptT > 4000 && stats.win.length >= 120) {
     const avg = stats.win.reduce((a, b) => a + b, 0) / stats.win.length;
     const onTime = stats.win.filter((d) => d < 20).length / stats.win.length;
     if (avg > 21) {
@@ -982,7 +1008,10 @@ function trackFrame(now, dt) {
     const n = stats.win.length, avg = n ? stats.win.reduce((a, b) => a + b, 0) / n : 0;
     const sorted = stats.win.slice().sort((a, b) => a - b), p95 = n ? sorted[Math.floor(n * 0.95)] : 0;
     const secs = (now - stats.lastShow) / 1000;
-    stats.el.textContent = `${(1000 / Math.max(avg, 0.001)).toFixed(0)} fps · ${avg.toFixed(1)} ms (p95 ${p95.toFixed(1)}) · ${PERF.name.toUpperCase()}\nDPR ${DPR}${stats.dropped ? ' (adaptive)' : ''} · draws ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1e6).toFixed(2)}M\nshadow ${((shadowRenders - stats.sh0) / secs).toFixed(0)}/s · fx ${((fxRenders - stats.fx0) / secs).toFixed(0)}/s · grass ${grass.count}`;
+    const modeTag = isIdle ? ' · IDLE 8fps' : '';
+    const heap = (DEBUG && performance.memory) ? ` · heap ${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB` : '';
+    const grassLabel = grass.userData.mode === 'picture' ? 'picture (2D)' : `${grass.count}/${grass.userData.maxCount || GRASS_COUNT}`;
+    stats.el.textContent = `${isIdle ? 8 : (1000 / Math.max(avg, 0.001)).toFixed(0)} fps · ${avg.toFixed(1)} ms (p95 ${p95.toFixed(1)}) · ${PERF.name.toUpperCase()}${modeTag}\n${renderer.domElement.width}×${renderer.domElement.height} · DPR ${DPR.toFixed(2)}${stats.dropped ? ' (adaptive)' : ''} · loops=${paused || parentPaused ? 0 : 1}\ndraws ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1e3).toFixed(0)}K · grass ${grassLabel}${heap}\nshadow ${((shadowRenders - stats.sh0) / secs).toFixed(0)}/s · fx ${((fxRenders - stats.fx0) / secs).toFixed(0)}/s`;
     stats.sh0 = shadowRenders; stats.fx0 = fxRenders; stats.lastShow = now;
   }
   window.__kzStats = stats;
@@ -992,10 +1021,12 @@ const camTarget = new THREE.Vector3();
 let shadowClock = 0;
 const SHADOW_HZ = 15;
 function loop(now) {
-  rafId = requestAnimationFrame(loop);
+  rafId = 0;
+  if (paused || document.hidden || parentPaused) return;
   const dt = last ? Math.min(100, now - last) : 16.7;
   last = now;
-  trackFrame(now, dt);
+  const wasIdle = !todFrom && now - ptr.t > 2500;
+  trackFrame(now, dt, wasIdle);
   simT += dt / 1000;
   const t = T_SHOT + simT;
   // icon hover easing
@@ -1031,6 +1062,19 @@ function loop(now) {
     fxSun.target.position.set(_hit.x - SUN.x * _hit.z / SUN.z, _hit.y - SUN.y * _hit.z / SUN.z, 0);
     fxSun.position.copy(fxSun.target.position).addScaledVector(SUN, 6000);
   }
+  // Interactive grass picture cursor parting / ripple (cheap single-plane intersection, smooth decay)
+  if (ptr.has && ptr.moved && !ptr.overUI && !MOBILE) {
+    _ndc.set(ptr.nx, -ptr.ny);
+    _grassRay.setFromCamera(_ndc, camera);
+    if (_grassRay.ray.intersectPlane(_grassPlane, _grassHit)) {
+      _grassTarget.set(_grassHit.x, _grassHit.z);
+      grassMouseEnergy = Math.min(1, grassMouseEnergy + 0.55);
+    }
+  }
+  grassU.uMouseW.value.lerp(_grassTarget, Math.min(1, dt / 90));
+  grassMouseEnergy *= Math.pow(0.18, dt / 1000);
+  if (grassMouseEnergy < 0.005) grassMouseEnergy = 0;
+  grassU.uMouseStrength.value = grassMouseEnergy;
   if (ptr.moved || camMoving) setHover(ptr.has && !ptr.overUI && !ptr.touch ? pickIcon(ptr.x, ptr.y) : null);
   ptr.moved = false;
   // Where the hill is not seen, or need not move at full speed, it is not drawn:
@@ -1039,11 +1083,11 @@ function loop(now) {
   //    pointer has been still for two seconds
   if (now - mediaCheck > 500) { mediaCheck = now; mediaOn = false; for (const v of document.getElementsByTagName('video')) if (!v.paused && !v.ended) { mediaOn = true; break; } }
   const covered = !camMoving && !todFrom && wm.coversDesktop();
-  const eco = (ROOM || slowLevel > 0 || mediaOn) && !camMoving && !todFrom && now - ptr.t > 2000;
-  halfTick = !halfTick;
-  render(covered || (eco && halfTick));
+  const eco = !camMoving && !todFrom && now - ptr.t > 2500;
+  render(covered);
+  scheduleNext(now, eco || mediaOn);
 }
-let halfTick = false, mediaCheck = 0, mediaOn = false;
+let mediaCheck = 0, mediaOn = false;
 
 // ------------------------------------------------------------------ start
 async function start() {

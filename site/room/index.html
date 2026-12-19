@@ -16,6 +16,7 @@
 <meta name="twitter:title" content="Khushman Singh Gill · Portfolio">
 <meta name="twitter:description" content="Frontend Developer · UI/UX Designer · Brand Strategist · Graphic Designer. Step into the room and power on the portfolio.">
 <meta name="twitter:image" content="https://cosykhush.vercel.app/room/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23f7f3e6'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%233f86e6'/%3E%3Crect x='9' y='1' width='6' height='6' fill='%2386b8ef'/%3E%3Crect x='12' y='3' width='2' height='2' fill='%23ffd23a'/%3E%3Crect x='1' y='9' width='6' height='6' fill='%234a9f22'/%3E%3Crect x='9' y='9' width='6' height='6' fill='%232f7d22'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,10 +24,8 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap"></noscript>
 <link rel="preload" href="/room/poster.jpg?v=3" as="image" fetchpriority="high">
 <link rel="preload" href="/room/room.glb" as="fetch" crossorigin>
-<link rel="preload" href="/room/projA.jpg?v=3" as="image" crossorigin>
+<link rel="preload" href="/room/projA.jpg?v=3" as="image" media="(min-width: 900px)" crossorigin>
 <link rel="preload" href="/room/room.json" as="fetch" crossorigin>
-<link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/draco_wasm_wrapper.js" as="script" crossorigin>
-<link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/draco_decoder.wasm" as="fetch" crossorigin>
 <link rel="canonical" href="https://cosykhush.vercel.app/room">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js">
 <style>
@@ -35,12 +34,12 @@
   /* instant still of the room while the 3D scene loads */
   #poster { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 2; transition: opacity .35s ease; filter: saturate(1.05); }
   #poster.gone { opacity: 0; pointer-events: none; }
-  #loadbar { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); z-index: 3; width: 180px; height: 14px; border: 2px solid #c9c2b8;
+  #loadbar { position: fixed; left: 50%; bottom: 10.5vh; transform: translateX(-50%); z-index: 3; width: 180px; height: 14px; border: 2px solid #c9c2b8;
              border-radius: 5px; background: rgba(0,0,0,.55); overflow: hidden; transition: opacity .6s; }
   #loadbar i { position: absolute; top: 2px; bottom: 2px; left: 2px; width: 0; border-radius: 2px; background: linear-gradient(#a9bdff, #2a52e8 55%, #5b7dff); transition: width .25s; }
   #loadbar.gone { opacity: 0; }
-  #hint { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); color: #fff6e6; font-size: 15px; letter-spacing: .04em; z-index: 4;
-          text-shadow: 0 1px 6px #000; opacity: 0; transition: opacity .8s; pointer-events: none; white-space: nowrap; }
+  #hint { position: fixed; left: 50%; bottom: 5.5vh; transform: translateX(-50%); color: #fff6e6; font-size: 15px; letter-spacing: .04em; z-index: 4;
+          text-shadow: 0 1px 6px #000; opacity: .92; transition: opacity .8s; pointer-events: none; white-space: nowrap; }
   #hint.on { opacity: .92; animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .55; } }
   .btn { position: fixed; z-index: 6; color: #fff6e6; font-size: 12px; text-decoration: none; cursor: pointer; font-family: inherit;
