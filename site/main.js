@@ -903,7 +903,7 @@ function trackFrame(now, dt) {
     // slow on average AND hardly ever on time (a throttled tab still has bursts of on-time frames) AND the card itself is slow
     const onTime = stats.win.filter((d) => d < 20).length / stats.win.length;
     if (avg > 21) {
-      stats.cost = onTime < 0.25 ? Math.min(gpuCost(), gpuCost()) : 0;
+      stats.cost = onTime < 0.25 ? gpuCost() : 0;
       if (stats.cost > 17) {
         const next = LADDER.find((d) => d < DPR - 0.01);
         if (next) setDPR(next);

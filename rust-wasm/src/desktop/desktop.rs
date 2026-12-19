@@ -89,18 +89,24 @@ pub fn DesktopView(
     let clock_str = RwSignal::new(format_clock());
     let vol_prefs = RwSignal::new(audio::get_prefs());
 
-    // Update clock periodically
+    // Update clock periodically (cleaned up on unmount)
     Effect::new(move |_| {
         let cb = wasm_bindgen::closure::Closure::<dyn Fn()>::new(move || {
             clock_str.set(format_clock());
         });
-        if let Some(win) = web_sys::window() {
-            let _ = win.set_interval_with_callback_and_timeout_and_arguments_0(
+        let id = web_sys::window().and_then(|win| {
+            win.set_interval_with_callback_and_timeout_and_arguments_0(
                 cb.as_ref().unchecked_ref(),
                 15000,
-            );
-        }
+            )
+            .ok()
+        });
         cb.forget();
+        on_cleanup(move || {
+            if let (Some(win), Some(iid)) = (web_sys::window(), id) {
+                win.clear_interval_with_handle(iid);
+            }
+        });
     });
 
     // Boot auto-advance

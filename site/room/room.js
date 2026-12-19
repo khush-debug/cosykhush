@@ -149,8 +149,8 @@ const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 768
 const g = scr.getContext('2d');
 const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace;
 const desk = new Image(); desk.src = '/room/desktop.jpg?v=2';
-let power = 1, bootT = 4;
-desk.addEventListener('load', () => { if (!saver && bootT >= 3.4) { drawScreen(); scrTex.needsUpdate = true; kick(); } });
+let power = 1, bootT = 4, lastDeskAlpha = -1;
+desk.addEventListener('load', () => { if (!saver && bootT >= 3.4) { lastDeskAlpha = -1; drawScreen(); scrTex.needsUpdate = true; kick(); } });
 function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 let saver = false; const sv = { x: 300, y: 200, vx: 150, vy: 110, hue: 28 };
 function drawSaver(dt) {
@@ -170,13 +170,16 @@ function drawScreen(dt = 0.016) {
     g.fillStyle = '#fff'; g.font = 'bold 26px Tahoma, Verdana, sans-serif'; g.textAlign = 'left'; g.fillText('Khush®', 318, 290);
     g.strokeStyle = '#b8b8b8'; g.lineWidth = 3; roundRect(392, 500, 240, 26, 8); g.stroke();
     const p = ((bootT * 0.62) % 1) * 300 - 50;
+    const gr = g.createLinearGradient(0, 504, 0, 522); gr.addColorStop(0, '#9fb6ff'); gr.addColorStop(0.5, '#2a52e8'); gr.addColorStop(1, '#5b7dff');
+    g.fillStyle = gr;
     for (let i = 0; i < 3; i++) {
       const x = 392 + p + i * 22; if (x < 396 || x > 610) continue;
-      const gr = g.createLinearGradient(0, 504, 0, 522); gr.addColorStop(0, '#9fb6ff'); gr.addColorStop(0.5, '#2a52e8'); gr.addColorStop(1, '#5b7dff');
-      g.fillStyle = gr; g.fillRect(x, 504, 16, 18);
+      g.fillRect(x, 504, 16, 18);
     }
   } else if (desk.complete && desk.naturalWidth) {
-    g.globalAlpha = Math.min(1, (bootT - 3.4) / 0.6); g.drawImage(desk, 0, 0, 1024, 768); g.globalAlpha = 1;
+    const a = Math.min(1, (bootT - 3.4) / 0.6);
+    g.globalAlpha = a; g.drawImage(desk, 0, 0, 1024, 768); g.globalAlpha = 1;
+    lastDeskAlpha = a;
   }
 }
 const crtMat = new THREE.ShaderMaterial({
@@ -717,7 +720,9 @@ addEventListener('keydown', (e) => {
   else if (lb.classList.contains('on')) { if (e.key === 'ArrowLeft') openArt(artIdx - 1); else if (e.key === 'ArrowRight') openArt(artIdx + 1); }
   else if (!zoomed && !lane.classList.contains('on') && (e.key === 'Enter' || e.key === ' ')) enter(false);
 });
-addEventListener('resize', () => {
+let resizeRaf = 0;
+function applyResize() {
+  resizeRaf = 0;
   const d = pickDpr();
   if (d !== DPR) { DPR = d; renderer.setPixelRatio(d); composer.setPixelRatio(d); dustMat.uniforms.uDpr.value = d; glowMat.uniforms.uDpr.value = d; }
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
@@ -725,7 +730,8 @@ addEventListener('resize', () => {
   if (zoomed) { const p = parkPose(); camera.up.copy(UP); setFov(p.fov); camera.position.copy(p.pos); camera.lookAt(p.look); camera.updateMatrixWorld(); placeCrt(); crtMat.uniforms.uBlank.value = 0; revealAt = performance.now() - 500; }
   else if (zoom) { zoom.fovTo = zoom.dir === 'in' ? parkPose().fov : roomFov(); }
   kick();
-});
+}
+addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(applyResize); });
 // the close-up render streams in behind the scenes; the zoom uses it as soon as it is there
 loadTex('/room/projB.jpg').then((t) => { roomMat.uniforms.tB.value = t; roomMat.uniforms.uHasB.value = 1; kick(); }).catch(() => {});
 setTimeout(loadOff, 4000);
@@ -753,7 +759,10 @@ function hit(ev) {
   } catch (_) {}
 }
 addEventListener('pagehide', () => hit('end'));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hit('end'); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hit('end'); running = false; }
+  else { last = performance.now(); kick(); }
+});
 
 // a personal link: the note on the monitor greets them, and the computer opens what they should see first
 let linkTarget = null, usedLinkTarget = false;
@@ -772,8 +781,9 @@ let last = t0, running = false, firstFrame = true, halfTick = false, lipCur = 0;
 const look = new THREE.Vector3(), par = new THREE.Vector3();
 setTimeout(() => { if (bootT < 0) { bootT = 0; power = 0.001; } }, SHOT ? 0 : 900);
 setTimeout(() => { if (!zoom && !zoomed) hint.classList.add('on'); }, 2400);
-function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+function kick() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 function frame(now) {
+  if (document.hidden) { running = false; return; }
   // while the room just sits there (no pointer movement, no camera move) the slow drift, dust and twinkle are drawn at
   // half rate: it looks the same and halves the load
   if (!SHOT && !firstFrame && !zoom && !zoomed && now - lastInput > 1500 && (halfTick = !halfTick)) { requestAnimationFrame(frame); return; }
@@ -782,7 +792,9 @@ function frame(now) {
   if (bootT >= 0) { bootT += SHOT ? 6 : dt; power = Math.min(1, power + dt * 1.6); if (SHOT) power = 1; }
   const wasSaver = saver; saver = !zoom && !zoomed && now - lastInput > 45000 && !lane.classList.contains('on') && !lb.classList.contains('on');
   if (saver && !wasSaver) found('screensaver');
-  drawScreen(dt); scrTex.needsUpdate = true;
+  // Only redraw and re-upload the 1024×768 CRT canvas texture when its pixels actually change
+  const screenDirty = firstFrame || saver !== wasSaver || (saver && bootT > 4) || (bootT >= 0 && bootT < 3.4) || (desk.complete && desk.naturalWidth > 0 && lastDeskAlpha < 1);
+  if (screenDirty) { drawScreen(dt); scrTex.needsUpdate = true; }
   crtMat.uniforms.uTime.value = t; crtMat.uniforms.uPower.value = power;
   beamMat.uniforms.uTime.value = t; dustMat.uniforms.uTime.value = t; glowMat.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
   if (pendingMove) { setHover(pick(pendingMove[0], pendingMove[1]), pendingMove[0], pendingMove[1]); pendingMove = null; }

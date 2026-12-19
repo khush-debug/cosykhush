@@ -2,7 +2,7 @@
 target = "index.html"
 dist = "dist"
 public_url = "/"
-release = false
+release = true
 
 [serve]
 addresses = ["127.0.0.1"]
