@@ -668,7 +668,6 @@ function siteUrl(target) {
   if (target) { u.searchParams.set('open', target.id); if (target.args && target.args.shuffle) u.searchParams.set('shuffle', '1'); }
   else u.searchParams.set('desktop', '1');
   u.searchParams.set('room', '1');
-  u.searchParams.set('paused', '1'); // desktop initializes silently at 0 FPS until room stops its own loop
   if (DEBUG) u.searchParams.set('debug', '1');
   return u.pathname + u.search;
 }
@@ -700,7 +699,7 @@ function reveal() {     // the live site goes on the glass only once it has draw
 }
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
-  if (e.data.kz === 'ready') { siteReady = true; reveal(); }
+  if (e.data.kz === 'ready') { siteReady = true; reveal(); if (zoomed) sendDesktop({ kz: 'resume' }); }
   else if (e.data.kz === 'app' && typeof e.data.id === 'string') {
     seen(e.data.id.slice(0, 60));
     if (e.data.id === 'music' || e.data.id === 'media') radio.stop();      // the computer is about to play something itself

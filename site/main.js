@@ -915,7 +915,7 @@ function setDPR(d) {
 
 let paused = true, rafId = 0, fpsTimer = 0, last = 0, t0 = performance.now();
 let simT = 0; // seconds of animation time (frozen while paused, so nothing jumps on resume)
-let parentPaused = ROOM && params.has('paused');
+let parentPaused = false;
 function stopLoop() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
   if (fpsTimer) { clearTimeout(fpsTimer); fpsTimer = 0; }
