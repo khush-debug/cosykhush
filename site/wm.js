@@ -4,6 +4,7 @@
 //          + an invisible box in the world that casts the window's shadow onto the grass.
 // Layout lives in screen px of the rest camera (integers -> pixel-crisp text); 3D poses are derived from it.
 
+const IS_SAFARI = typeof navigator !== 'undefined' && /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 const RIM = 11;                 // bevel visible around the face; doubles as the resize grip area
 const TITLE_H = 31, FRAME = 4, STATUS_H = 22, TASKBAR_H = 40;
 const ZSTEP = 1;                // depth between stacked windows (perspective is compensated per window)
@@ -129,7 +130,7 @@ export function createWM(stage) {
       wins.push(this);
       restack();
       // open: fly out of the icon / taskbar / start menu with a slight rotation
-      if (opts.instant || stage.instant || stage.shot) { this.applyPose(this.restPose()); }
+      if (opts.instant || stage.instant || stage.shot || IS_SAFARI) { this.applyPose(this.restPose()); }
       else this.animate(this.fromPose(opts), null, 430, easeOut);
       emit('open', this);
       focus(this);
@@ -300,7 +301,8 @@ export function createWM(stage) {
       const op = Math.max(0, Math.min(1, P.op));
       if (op !== this._op) {
         this._op = op;
-        this.el.style.opacity = op >= 0.999 ? '' : op.toFixed(3);
+        // Safari flattens preserve-3d CSS3DObject layers when opacity < 1, flipping windows upside-down
+        this.el.style.opacity = (IS_SAFARI || op >= 0.999) ? '' : op.toFixed(3);
         this.slabMat.opacity = op; this.catchMat.opacity = 0.30 * op;
         this.slabMat.depthWrite = op > 0.98;
       }

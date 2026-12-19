@@ -18,6 +18,10 @@ body { font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
 #gl { z-index: 0; }
 #css3d-labels { position: fixed; inset: 0; z-index: 1; }
 #css3d { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#css3d > div, #css3d > div > div, #css3d-labels > div, #css3d-labels > div > div {
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
 #fx { z-index: 3; pointer-events: none; }
 #grain {
   position: fixed; inset: 0; z-index: 6; pointer-events: none;
@@ -178,7 +182,7 @@ body { font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
 .chk:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
 
 /* ------------------------------------------------------------ windows */
-.kz-win { box-sizing: border-box; }
+.kz-win { box-sizing: border-box; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .kz-face { display: flex; flex-direction: column; position: relative; }
 .kz-face > .titlebar { flex: none; touch-action: none; }
 .kz-client { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; background: var(--luna-body); user-select: text; -webkit-user-select: text; }

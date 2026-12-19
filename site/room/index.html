@@ -62,7 +62,7 @@
   body.zoomed #skip, body.zoomed #hint { display: none; }
   /* the live site, shown exactly over the CRT glass once the camera has pushed in */
   #crt { position: fixed; z-index: 5; overflow: hidden; border-radius: 14px / 12px; opacity: 0; pointer-events: none; transition: opacity .12s ease;   /* leaves fast, so it never hangs in the air while the camera pulls back */
-         box-shadow: 0 0 0 2px #0a0b0b; background: #000; }   /* no glow outside the glass: it read as light leaking onto the bezel */
+         box-shadow: 0 0 0 2px #0a0b0b; background: #000; isolation: isolate; }   /* no glow outside the glass: it read as light leaking onto the bezel */
   #crt.on { opacity: 1; pointer-events: auto; transition: opacity .5s ease; }
   #crt iframe { border: 0; width: 100%; height: 100%; display: block; background: #000; }
   #crt .glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
