@@ -13,13 +13,13 @@ export default async function handler(req, res) {
   if (!rl.ok) return send(res, 429, { ok: false, error: 'too_many_requests', retryAfter: rl.retryAfter }, { 'Retry-After': String(rl.retryAfter) });
   limiter.hit(ip);
   const slug = String(query(req).s ?? '').trim().toLowerCase();
-  if (!isSlug(slug)) return send(res, 404, { ok: false });
+  if (!isSlug(slug)) return send(res, 200, { ok: false });
   try {
     const link = listOf(await getDoc('links', EMPTY_LINKS), 'links').find((l) => l && l.slug === slug);
-    if (!link) return send(res, 404, { ok: false });
+    if (!link) return send(res, 200, { ok: false });
     send(res, 200, { ok: true, company: link.company, note: link.note, open: link.open || '' });
   } catch (e) {
     console.error('[api/link]', e?.message);
-    send(res, 404, { ok: false }); // the page just greets nobody in particular
+    send(res, 200, { ok: false }); // the page just greets nobody in particular
   }
 }

@@ -675,9 +675,9 @@ export function createShell(stage, wm) {
         if (!desktopOn) return;
         const id = site && site.settings && site.settings.featured;
         const p = id && !featuredShown && ((site.projects || []).find((x) => x && x.id === id && x.visible !== false));
-        // placed right of My Projects and below My Resume, so both icons stay in view beside it
-        // Use previewFirst so external sites (e.g. lallycomputers.vercel.app) don't stall initial desktop startup
-        if (p) { featuredShown = true; openProjectById(id, mobile ? {} : { rect: { x: Math.round(stage.view.w * 0.265), y: Math.round(stage.view.h * 0.318) } }, { large: true, previewFirst: true }); } else welcome();
+        // Center on compact viewports (e.g. inside the CRT iframe) so titlebar controls and preview CTA never clip
+        const compact = mobile || stage.view.w < 1280 || stage.view.h < 820;
+        if (p) { featuredShown = true; openProjectById(id, compact ? {} : { rect: { x: Math.round(stage.view.w * 0.265), y: Math.round(stage.view.h * 0.318) } }, { large: true, previewFirst: true }); } else welcome();
       }).catch(welcome);
     }
     if (!deep && !balloonShown) {
