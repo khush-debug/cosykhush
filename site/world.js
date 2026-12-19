@@ -35,14 +35,39 @@ export function preTone(hex, exposure = 1) {
   return new THREE.Color(x[0], x[1], x[2]);
 }
 
+// ------------------------------------------------------------------ automatic performance profiles
+// Shared by main.js (desktop) and room.js (cosy room) with zero extra HTTP requests.
+export const PERF_ORDER = ['ultra', 'balanced', 'lite', 'potato'];
+export const PERF_PROFILES = {
+  ultra:    { name: 'ultra',    dprCap: 1.25, roomDprCap: 1.0, msaa: 4, bloom: true,  grain: true,  shadowSize: 2048, fxShadowSize: 1024, terrain: [220, 156], grassDesktop: 180000, grassMobile: 110000, grassRoom: 75000, slabBevel: 6, slabCurve: 10, targetFps: 60 },
+  balanced: { name: 'balanced', dprCap: 1.0,  roomDprCap: 0.9, msaa: 0, bloom: true,  grain: true,  shadowSize: 1024, fxShadowSize: 512,  terrain: [150, 108], grassDesktop: 95000,  grassMobile: 58000,  grassRoom: 45000, slabBevel: 4, slabCurve: 8,  targetFps: 45 },
+  lite:     { name: 'lite',     dprCap: 0.85, roomDprCap: 0.8, msaa: 0, bloom: false, grain: false, shadowSize: 512,  fxShadowSize: 256,  terrain: [100, 72],  grassDesktop: 42000,  grassMobile: 26000,  grassRoom: 22000, slabBevel: 2, slabCurve: 6,  targetFps: 30 },
+  potato:   { name: 'potato',   dprCap: 0.72, roomDprCap: 0.72, msaa: 0, bloom: false, grain: false, shadowSize: 512, fxShadowSize: 256,  terrain: [64, 48],   grassDesktop: 14000,  grassMobile: 10000,  grassRoom: 10000, slabBevel: 1, slabCurve: 4,  targetFps: 24 },
+};
+export function detectProfile({ mobile = false, room = false, shot = false } = {}) {
+  if (shot) return PERF_PROFILES.ultra;
+  try {
+    const q = new URLSearchParams(location.search).get('perf');
+    if (q && PERF_PROFILES[q.toLowerCase()]) return PERF_PROFILES[q.toLowerCase()];
+  } catch (_) {}
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || 4;
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || cores <= 2 || mem <= 2) return PERF_PROFILES.potato;
+  if (mobile || room || cores <= 4 || mem <= 4) return PERF_PROFILES.balanced;
+  return PERF_PROFILES.ultra;
+}
+
 // ------------------------------------------------------------------ terrain height (world units = CSS px at the desktop plane)
 export const GROUND0 = -262;
 export function groundY(x, z) {
   const d = -z;
-  let h = 300 * smooth(-900, 5400, d);
-  h += -Math.tanh(x / 3200) * 120 * smooth(-500, 5000, d);
+  let t1 = (d + 900) / 6300; if (t1 < 0) t1 = 0; else if (t1 > 1) t1 = 1;
+  let t2 = (d + 500) / 5500; if (t2 < 0) t2 = 0; else if (t2 > 1) t2 = 1;
+  let h = 300 * (t1 * t1 * (3 - 2 * t1));
+  h += -Math.tanh(x * 0.0003125) * 120 * (t2 * t2 * (3 - 2 * t2));
   h += 14 * Math.sin(x * 0.0017 + d * 0.0009) + 9 * Math.sin(x * 0.0043 - d * 0.0021 + 1.3);
-  const over = Math.max(0, d - 5600); h -= over * over * 0.00009;
+  if (d > 5600) { const over = d - 5600; h -= over * over * 0.00009; }
   return GROUND0 + h;
 }
 
@@ -252,28 +277,39 @@ export function makeCloud({ seed, aspect: quadAspect = 2.2, puffs = 14, haze = 0
 }
 
 // ------------------------------------------------------------------ terrain
-export function makeTerrain(uniforms) {
-  const NX = 420, NZ = 300;
+export function makeTerrain(uniforms, opts = {}) {
+  const NX = opts.nx || 220, NZ = opts.nz || 156;
   const xs = 30000, z0 = 1500, zspan = 17000;
-  const pos = new Float32Array((NX + 1) * (NZ + 1) * 3);
+  const row = NX + 1;
+  const pos = new Float32Array(row * (NZ + 1) * 3);
+  const zVals = new Float32Array(NZ + 1);
+  for (let j = 0; j <= NZ; j++) zVals[j] = z0 - zspan * Math.pow(j / NZ, 1.9);
+  const xVals = new Float32Array(row);
+  for (let i = 0; i <= NX; i++) {
+    const v = i / NX * 2 - 1;
+    xVals[i] = Math.sign(v) * Math.pow(Math.abs(v), 1.6) * xs * 0.5;
+  }
   let k = 0;
   for (let j = 0; j <= NZ; j++) {
-    const u = j / NZ;
-    const z = z0 - zspan * Math.pow(u, 1.9);
+    const z = zVals[j];
     for (let i = 0; i <= NX; i++) {
-      const v = i / NX * 2 - 1;
-      const x = Math.sign(v) * Math.pow(Math.abs(v), 1.6) * xs / 2;
+      const x = xVals[i];
       pos[k++] = x; pos[k++] = groundY(x, z); pos[k++] = z;
     }
   }
-  const idx = [];
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const a = j * (NX + 1) + i, b = a + 1, c = a + (NX + 1), d = c + 1;
-    idx.push(a, c, b, b, c, d);
+  const idx = new Uint32Array(NX * NZ * 6);
+  let p = 0;
+  for (let j = 0; j < NZ; j++) {
+    const jrow = j * row;
+    for (let i = 0; i < NX; i++) {
+      const a = jrow + i, b = a + 1, c = a + row, d = c + 1;
+      idx[p++] = a; idx[p++] = c; idx[p++] = b;
+      idx[p++] = b; idx[p++] = c; idx[p++] = d;
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(idx);
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
@@ -301,8 +337,10 @@ export function makeTerrain(uniforms) {
   return mesh;
 }
 
-// ------------------------------------------------------------------ grass blades
+// ------------------------------------------------------------------ grass blades (cached geometry + progressive zero-alloc fill)
+let _bladeGeo = null;
 function bladeGeometry() {
+  if (_bladeGeo) return _bladeGeo;
   // 3 quads + tip triangle, unit height, unit base width, gentle forward curve
   const rows = [0, 0.33, 0.62, 0.84];
   const pos = [], col = [], nrm = [], idx = [];
@@ -323,10 +361,48 @@ function bladeGeometry() {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
+  _bladeGeo = g;
   return g;
 }
 
-export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75 }) {
+// Inline Euler (XYZ) -> Quaternion -> TRS 4x4 column-major matrix directly into Float32Array (zero allocations per blade)
+function writeBlade(mats, cols, i, px, py, pz, rx, ry, rz, sx, sy, sz, cr, cg, cb) {
+  const hx = rx * 0.5, hy = ry * 0.5, hz = rz * 0.5;
+  const cx = Math.cos(hx), sxr = Math.sin(hx);
+  const cy = Math.cos(hy), syr = Math.sin(hy);
+  const cz = Math.cos(hz), szr = Math.sin(hz);
+  const qx = sxr * cy * cz + cx * syr * szr;
+  const qy = cx * syr * cz - sxr * cy * szr;
+  const qz = cx * cy * szr + sxr * syr * cz;
+  const qw = cx * cy * cz - sxr * syr * szr;
+  const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
+  const xx = qx * x2, xy = qx * y2, xz = qx * z2;
+  const yy = qy * y2, yz = qy * z2, zz = qz * z2;
+  const wx = qw * x2, wy = qw * y2, wz = qw * z2;
+  const o = i * 16;
+  mats[o]     = (1 - (yy + zz)) * sx;
+  mats[o + 1] = (xy + wz) * sx;
+  mats[o + 2] = (xz - wy) * sx;
+  mats[o + 3] = 0;
+  mats[o + 4] = (xy - wz) * sy;
+  mats[o + 5] = (1 - (xx + zz)) * sy;
+  mats[o + 6] = (yz + wx) * sy;
+  mats[o + 7] = 0;
+  mats[o + 8] = (xz + wy) * sz;
+  mats[o + 9] = (yz - wx) * sz;
+  mats[o + 10] = (1 - (xx + yy)) * sz;
+  mats[o + 11] = 0;
+  mats[o + 12] = px;
+  mats[o + 13] = py;
+  mats[o + 14] = pz;
+  mats[o + 15] = 1;
+  const co = i * 3;
+  cols[co]     = cr;
+  cols[co + 1] = cg;
+  cols[co + 2] = cb;
+}
+
+export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75, progressive = false, initialCount = 0, onChunk = null }) {
   const rng = mulberry32(seed);
   const geo = bladeGeometry();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0, side: THREE.DoubleSide });
@@ -354,30 +430,56 @@ export function makeGrass({ count, camZ, uniforms, seed = 7, halfFov = 0.75 }) {
       THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
   const mesh = new THREE.InstancedMesh(geo, mat, count);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
-  const col = new THREE.Color();
-  const Lmin = 430, Lmax = 7400;
-  for (let i = 0; i < count; i++) {
-    const u = 1 / Lmax + (1 / Lmin - 1 / Lmax) * rng();
-    const L = 1 / u;
-    const z = camZ - L;
-    const halfW = L * halfFov + 260;
-    const x = (rng() * 2 - 1) * halfW;
-    const y = groundY(x, z);
-    const f = Math.max(0.85, Math.pow(L / 1250, 0.62));
-    const h = (11 + rng() * 15 + (rng() < 0.08 ? 10 : 0)) * f;
-    const w = (1.7 + rng() * 1.5) * f;
-    e.set((rng() - 0.5) * 0.7, rng() * Math.PI * 2, (rng() - 0.5) * 0.7);
-    q.setFromEuler(e);
-    m.compose(p.set(x, y - 1.5 * f, z), q, s.set(w, h, w));
-    mesh.setMatrixAt(i, m);
-    const b = 0.78 + rng() * 0.42;
-    const hueShift = (rng() - 0.5) * 0.16;
-    col.setRGB(b * (1 + hueShift), b, b * (1 - hueShift * 1.5));
-    mesh.setColorAt(i, col);
+  // Ensure instanceColor buffer exists before direct typed-array writes
+  if (!mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+  const mats = mesh.instanceMatrix.array;
+  const cols = mesh.instanceColor.array;
+  const invMin = 1 / 430, invMax = 1 / 7400, invSpan = invMin - invMax;
+  const TAU = Math.PI * 2;
+  let built = 0, cancelled = false, timer = 0;
+
+  function fillRange(start, end) {
+    const stop = Math.min(end, count);
+    for (let i = start; i < stop; i++) {
+      const L = 1 / (invMax + invSpan * rng());
+      const z = camZ - L;
+      const halfW = L * halfFov + 260;
+      const x = (rng() * 2 - 1) * halfW;
+      const y = groundY(x, z);
+      const f = Math.max(0.85, Math.pow(L / 1250, 0.62));
+      const h = (11 + rng() * 15 + (rng() < 0.08 ? 10 : 0)) * f;
+      const w = (1.7 + rng() * 1.5) * f;
+      const rx = (rng() - 0.5) * 0.7;
+      const ry = rng() * TAU;
+      const rz = (rng() - 0.5) * 0.7;
+      const b = 0.78 + rng() * 0.42;
+      const hs = (rng() - 0.5) * 0.16;
+      writeBlade(mats, cols, i, x, y - 1.5 * f, z, rx, ry, rz, w, h, w, b * (1 + hs), b, b * (1 - hs * 1.5));
+    }
+    built = stop;
+    mesh.count = built;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
   }
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.needsUpdate = true;
+
+  const firstBatch = progressive ? Math.min(count, Math.max(6000, initialCount || Math.round(count * 0.35))) : count;
+  fillRange(0, firstBatch);
+
+  function pump() {
+    timer = 0;
+    if (cancelled || built >= count) return;
+    const t0 = performance.now();
+    // Stay under ~14ms per task slice so frames and input stay responsive
+    while (built < count && performance.now() - t0 < 12) {
+      fillRange(built, built + 4000);
+    }
+    if (onChunk) onChunk(built, count);
+    if (built < count) timer = setTimeout(pump, 16);
+  }
+  if (progressive && built < count) timer = setTimeout(pump, 32);
+
+  mesh.userData.maxCount = count;
+  mesh.userData.cancelBuild = () => { cancelled = true; if (timer) { clearTimeout(timer); timer = 0; } };
   mesh.receiveShadow = true;
   mesh.castShadow = false;
   mesh.frustumCulled = false;

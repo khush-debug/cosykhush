@@ -275,8 +275,10 @@ export function createWM(stage) {
       const { w, h } = this.rect;
       if (w === this.geoW && h === this.geoH) return;
       this.geoW = w; this.geoH = h;
-      this.slab.geometry.dispose(); this.slab.geometry = stage.slabGeometry(w, h);
-      this.hole.geometry.dispose(); this.hole.geometry = stage.faceGeometry(w, h);
+      if (this.slab.geometry && !this.slab.geometry.userData.kzCached) this.slab.geometry.dispose();
+      this.slab.geometry = stage.slabGeometry(w, h);
+      if (this.hole.geometry && !this.hole.geometry.userData.kzCached) this.hole.geometry.dispose();
+      this.hole.geometry = stage.faceGeometry(w, h);
       this.catcher.scale.set(w, h, 1);
       const S = stage.SLAB;
       this.proxy.scale.set(w + 2 * S.bevelS, h + 2 * S.bevelS, stage.SLAB_TOTAL);
@@ -431,7 +433,9 @@ export function createWM(stage) {
       try { this.inst && typeof this.inst.unmount === 'function' && this.inst.unmount(); } catch (e) { console.warn(e); }
       stage.cssScene.remove(this.cssObj); this.el.remove();
       stage.fxScene.remove(this.fx); stage.scene.remove(this.sh);
-      this.slab.geometry.dispose(); this.hole.geometry.dispose(); this.slabMat.dispose(); this.catchMat.dispose();
+      if (this.slab.geometry && !this.slab.geometry.userData.kzCached) this.slab.geometry.dispose();
+      if (this.hole.geometry && !this.hole.geometry.userData.kzCached) this.hole.geometry.dispose();
+      this.slabMat.dispose(); this.catchMat.dispose();
       const i = wins.indexOf(this); if (i >= 0) wins.splice(i, 1);
       if (this.dragging || this.resizing) hold(false);
       restack();

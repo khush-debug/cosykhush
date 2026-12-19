@@ -75,14 +75,23 @@ export function buildPages(host, settings, opts = {}) {
     pages.push({ page, flow: flowEl });
     return pages[pages.length - 1];
   }
+  // Batched page layout: measure all blocks once (single reflow) instead of interleaving append + scrollHeight reads
   let p = newPage();
-  for (const b of blocks) {
-    p.flow.append(b);
-    if (p.flow.scrollHeight > p.flow.clientHeight + 1 && p.flow.childElementCount > 1) {
-      b.remove();
+  const availH = p.flow.clientHeight || (opts.compact ? 940 : 880);
+  const measureWrap = h('div', { class: 'rs-flow', style: { position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: '0', right: '0', height: 'auto', overflow: 'visible' } });
+  for (const b of blocks) measureWrap.append(b);
+  p.page.append(measureWrap);
+  const heights = blocks.map((b) => b.offsetHeight);
+  measureWrap.remove();
+  let used = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const bh = heights[i];
+    if (used + bh > availH + 1 && p.flow.childElementCount > 0) {
       p = newPage();
-      p.flow.append(b);
+      used = 0;
     }
+    p.flow.append(blocks[i]);
+    used += bh;
   }
   return pages.map((x) => x.page);
 }
@@ -263,17 +272,20 @@ export default {
     }
 
     // ---- build
-    let alive = true;
-    function render() {
+    let alive = true, lastSettingsKey = '';
+    function render(force = false) {
+      const key = `${settings.contactEmail || ''}|${settings.linkedin || ''}|${settings.displayName || ''}|${settings.location || ''}`;
+      if (!force && key === lastSettingsKey && pages.length) return;
+      lastSettingsKey = key;
       pagesHost.style.transform = 'none';
       pages = buildPages(pagesHost, settings);
       layout();
     }
-    render();
+    render(true);
     ctx.site.then((site) => {
       if (!alive) return;
       settings = (site && site.settings) || {};
-      render();
+      render(false);
     }).catch(() => {});
 
     const ro = new ResizeObserver(() => layout());

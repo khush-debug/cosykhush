@@ -128,11 +128,17 @@ export default {
       nav({ kind: 'project', id: p.id });
     }
     function refresh() { const e = cur(); if (e) show(e); }
+    function clearFrame() {
+      if (!frame) return;
+      try { frame.src = 'about:blank'; } catch (_) {}
+      frame.remove();
+      frame = null;
+    }
     function stop() {
       if (!loading) return;
       finishLoading(true);
       if (frame && !frame._loaded) { // nothing arrived yet: show the stopped page
-        frame.remove(); frame = null;
+        clearFrame();
         view.append(stoppedPage());
       }
     }
@@ -176,7 +182,7 @@ export default {
     // ---------------------------------------------------------------- pages
     function show(e) {
       finishLoading();
-      if (frame) { frame.remove(); frame = null; }
+      clearFrame();
       view.textContent = '';
       addr.set(urlOf(e), e.kind === 'project' ? 'web' : 'computer');
       ctx.setTitle(`${titleOf(e)} - Khush Explorer`);
@@ -188,7 +194,7 @@ export default {
         frame = h('iframe', {
           class: 'xp-iframe br-frame', title: p.title, src,
           allow: 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-write',
-          allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'eager',
+          allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy',
         });
         frame._loaded = false;
         frame.addEventListener('load', () => { if (frame) frame._loaded = true; finishLoading(); });
@@ -306,7 +312,7 @@ export default {
     }).catch(() => { loaded = true; if (alive) show(cur()); });
 
     return {
-      unmount() { alive = false; clearTimeout(loadTimer); bag.dispose(); },
+      unmount() { alive = false; clearTimeout(loadTimer); clearFrame(); bag.dispose(); },
       onArgs(a) { if (a && a.projectId) nav({ kind: 'project', id: a.projectId }); },
     };
   },

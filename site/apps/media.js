@@ -107,6 +107,7 @@ export default {
     // ---------------------------------------------------------------- load
     function clearStage() {
       if (video) { try { video.pause(); } catch (_) { /* */ } video.removeAttribute('src'); video.load(); }
+      if (frame) { try { frame.src = 'about:blank'; } catch (_) { /* */ } frame.remove(); }
       video = null; frame = null; img = null; soundChip = null;
       stage.textContent = '';
     }

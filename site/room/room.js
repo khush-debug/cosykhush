@@ -13,9 +13,20 @@ import { createRadio } from './radio.js';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
+const ROOM_CORES = navigator.hardwareConcurrency || 4;
+const ROOM_MEM = navigator.deviceMemory || 4;
+const ROOM_PERF = (() => {
+  if (SHOT) return 'ultra';
+  const q = params.get('perf');
+  if (q && ['ultra', 'balanced', 'lite', 'potato'].includes(q.toLowerCase())) return q.toLowerCase();
+  if (ROOM_CORES <= 2 || ROOM_MEM <= 2) return 'potato';
+  if (ROOM_CORES <= 4 || ROOM_MEM <= 4) return 'lite';
+  return 'balanced';
+})();
+const ROOM_DPR_CAP = ROOM_PERF === 'ultra' ? 2 : ROOM_PERF === 'balanced' ? 1.5 : ROOM_PERF === 'lite' ? 1.0 : 0.85;
 // The room is a 2800 px render: past roughly 1560 canvas pixels of height there is no more detail to show, only more
 // work for the graphics card (a 4K or Retina screen would otherwise draw three to four times the pixels for nothing).
-const pickDpr = () => (SHOT ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 2, Math.max(0.75, 1560 / innerHeight)));
+const pickDpr = () => (SHOT ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, ROOM_DPR_CAP, Math.max(0.72, 1560 / innerHeight)));
 let DPR = pickDpr();
 const MAX_FOV = 71;                                   // the seat render covers 72°, so widen to show as much of the room as possible
 const B = (a) => new THREE.Vector3(a[0], a[2], -a[1]); // Blender (x, y, z-up) -> three (x, y-up, z)
@@ -369,7 +380,8 @@ fitFov(); camera.position.copy(camPos0); camera.lookAt(lookTarget);
 const composer = new EffectComposer(renderer);
 composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.22, 0.7, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(1, Math.floor(innerWidth / 2)), Math.max(1, Math.floor(innerHeight / 2))), 0.22, 0.7, 0.82);
+bloom.enabled = ROOM_PERF !== 'lite' && ROOM_PERF !== 'potato';
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const finish = new ShaderPass({
@@ -491,13 +503,29 @@ for (const [k, b] of Object.entries(meta.hot || {})) {
 }
 hotBoxes.sort((p, q) => p.vol - q.vol);
 const mouse = new THREE.Vector2(0, 0), ray = new THREE.Raycaster();
+const _pickNdc = new THREE.Vector2(), _hitPt = new THREE.Vector3();
+// Fast broad-phase AABB raycast against precomputed interactive hotBoxes + single screenMesh check
+// (avoids triangle-by-triangle raycasting of the entire high-poly Draco room geometry on every click/move).
 function pick(cx, cy) {
-  ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight * 2 - 1)), camera);
-  const hit = ray.intersectObjects(pickables, false)[0];
-  if (!hit) return null;
-  if (hit.object === screenMesh) return 'computer';
-  const h = hotBoxes.find((b) => b.box.containsPoint(hit.point));
-  return h ? h.k : null;
+  _pickNdc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight * 2 - 1));
+  ray.setFromCamera(_pickNdc, camera);
+  let bestKey = null, bestDist = Infinity, bestVol = Infinity;
+  if (screenMesh) {
+    const sh = ray.intersectObject(screenMesh, false)[0];
+    if (sh && sh.distance < bestDist) { bestKey = 'computer'; bestDist = sh.distance; bestVol = Infinity; }
+  }
+  const ox = ray.ray.origin.x, oy = ray.ray.origin.y, oz = ray.ray.origin.z;
+  for (let i = 0; i < hotBoxes.length; i++) {
+    const h = hotBoxes[i];
+    if (!ray.ray.intersectBox(h.box, _hitPt)) continue;
+    const dx = _hitPt.x - ox, dy = _hitPt.y - oy, dz = _hitPt.z - oz;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    // Prefer closer objects; for overlapping/touching boxes (within 4cm), prefer the smaller specific prop
+    if (d < bestDist - 0.04 || (Math.abs(d - bestDist) <= 0.04 && h.vol < bestVol)) {
+      bestKey = h.k; bestDist = d; bestVol = h.vol;
+    }
+  }
+  return bestKey;
 }
 // hovering something you can click changes the pointer and shows a label; the room itself is left alone (lighting the
 // object up put a bright box around it that no real lamp would cast)
@@ -635,9 +663,13 @@ function siteUrl(target) {
   u.searchParams.set('room', '1');
   return u.pathname + u.search;
 }
+function sendDesktop(msg) {
+  if (!iframe || !iframe.contentWindow) return;
+  try { iframe.contentWindow.postMessage(msg, location.origin); } catch (_) {}
+}
 function tellSite(target) {
   const m = /^project:(.+)$/.exec(target.id);
-  try { iframe.contentWindow.postMessage(m ? { kz: 'open', id: 'browser', args: { projectId: m[1] } } : { kz: 'open', id: target.id, args: target.args || null }, location.origin); } catch (_) {}
+  sendDesktop(m ? { kz: 'open', id: 'browser', args: { projectId: m[1] } } : { kz: 'open', id: target.id, args: target.args || null });
 }
 function ensureIframe(target) {
   if (iframe) { if (target) { if (siteReady) tellSite(target); else queued = target; } return; }
@@ -652,6 +684,7 @@ function reveal() {     // the live site goes on the glass only once it has draw
   if (!zoomed || !siteReady || crt.classList.contains('on')) return;
   if (queued) { tellSite(queued); queued = null; }
   crt.classList.add('on'); try { iframe.focus(); } catch (_) {}
+  sendDesktop({ kz: 'resume' });
   revealAt = performance.now(); kick();
 }
 addEventListener('message', (e) => {
@@ -666,7 +699,7 @@ function enter(fast, target) {
   if (zoom) return;
   target = target || (linkTarget && !usedLinkTarget ? linkTarget : null);
   if (target === linkTarget) usedLinkTarget = true;
-  if (zoomed) { ensureIframe(target); return; }
+  if (zoomed) { ensureIframe(target); sendDesktop({ kz: 'resume' }); return; }
   closeLane(); closeArt(); setHover(null);
   if (bootT < 0) { bootT = 0; power = 0.001; }
   hint.classList.remove('on'); lampTarget = 1; radio.duck(0.35);
@@ -684,17 +717,21 @@ function enter(fast, target) {
 function leave() {
   if (zoom || !zoomed) return;
   zoomed = false; document.body.classList.remove('zoomed'); crt.classList.remove('on'); crtMat.uniforms.uBlank.value = 0; radio.duck(1);
+  // Immediately pause desktop WebGL loop, shadows and animations behind the closed CRT
+  sendDesktop({ kz: 'pause' });
   const f = ZF ? null : startFilm('out', 1.3);
   zoom = { t0: performance.now(), dur: 1500, from: camera.position.clone(), fromLook: screenCenter.clone(), to: camPos0.clone(), toLook: lookTarget.clone(), upFrom: UP, upTo: camUp.clone(), fovFrom: camera.fov, fovTo: roomFov(), dir: 'out', film: f };
   kick();
 }
+let lastHoverPick = 0;
 addEventListener('pointermove', (e) => {
+  if (zoomed && !zoom && crt.classList.contains('on')) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1));
   if (e.pointerType === 'touch') return;
   pendingMove = (zoom || zoomed || e.target !== renderer.domElement) ? null : [e.clientX, e.clientY];
   if (!pendingMove && hover) setHover(null);
   kick();
-});
+}, { passive: true });
 addEventListener('click', (e) => {
   if (zoomed || zoom || e.target !== renderer.domElement) return;
   const k = pick(e.clientX, e.clientY);
@@ -760,7 +797,8 @@ function hit(ev) {
 }
 addEventListener('pagehide', () => hit('end'));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hit('end'); running = false; }
+  if (document.hidden) { hit('end'); running = false; sendDesktop({ kz: 'pause' }); }
+  else if (zoomed && !zoom && crt.classList.contains('on')) { sendDesktop({ kz: 'resume' }); }
   else { last = performance.now(); kick(); }
 });
 
@@ -781,7 +819,12 @@ let last = t0, running = false, firstFrame = true, halfTick = false, lipCur = 0;
 const look = new THREE.Vector3(), par = new THREE.Vector3();
 setTimeout(() => { if (bootT < 0) { bootT = 0; power = 0.001; } }, SHOT ? 0 : 900);
 setTimeout(() => { if (!zoom && !zoomed) hint.classList.add('on'); }, 2400);
-function kick() { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+function kick() {
+  if (running || document.hidden) return;
+  // Never spin up the room WebGL loop while the live desktop occupies the CRT glass
+  if (zoomed && !zoom && crt.classList.contains('on') && performance.now() - revealAt > 700) return;
+  running = true; last = performance.now(); requestAnimationFrame(frame);
+}
 function frame(now) {
   if (document.hidden) { running = false; return; }
   // while the room just sits there (no pointer movement, no camera move) the slow drift, dust and twinkle are drawn at
@@ -797,7 +840,7 @@ function frame(now) {
   if (screenDirty) { drawScreen(dt); scrTex.needsUpdate = true; }
   crtMat.uniforms.uTime.value = t; crtMat.uniforms.uPower.value = power;
   beamMat.uniforms.uTime.value = t; dustMat.uniforms.uTime.value = t; glowMat.uniforms.uTime.value = t; finish.uniforms.uTime.value = t;
-  if (pendingMove) { setHover(pick(pendingMove[0], pendingMove[1]), pendingMove[0], pendingMove[1]); pendingMove = null; }
+  if (pendingMove && now - lastHoverPick >= 40) { lastHoverPick = now; setHover(pick(pendingMove[0], pendingMove[1]), pendingMove[0], pendingMove[1]); pendingMove = null; }
   lampCur += (lampTarget - lampCur) * Math.min(1, dt * 14); if (Math.abs(lampTarget - lampCur) < 0.002) lampCur = lampTarget;
   roomMat.uniforms.uLamp.value = lampCur;
   if (zoom) {

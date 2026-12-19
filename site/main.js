@@ -34,8 +34,11 @@ const VH = SHOT ? Number(params.get('h') || 1000) : innerHeight;
 // pixel-mapped desktop plane: at z = 0, 1 world unit == 1 CSS px
 const D = (VH / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const ROOM = !SHOT && params.has('room');  // running on the CRT inside the room page
-const DPR_CAP = ROOM ? 1 : 1.25;           // the tube is small and soft by nature: extra pixels there are wasted work
+let PERF = W.detectProfile({ mobile: MOBILE, room: ROOM, shot: SHOT });
+let perfIdx = Math.max(0, W.PERF_ORDER.indexOf(PERF.name));
+const DPR_CAP = ROOM ? PERF.roomDprCap : PERF.dprCap;
 let DPR = SHOT ? Number(params.get('dpr') || 2) : Math.min(devicePixelRatio, DPR_CAP);
+document.documentElement.dataset.perf = PERF.name;
 const SUN = (params.get('sun') ? new THREE.Vector3(...params.get('sun').split(',').map(Number)) : new THREE.Vector3(-0.80, 0.58, 0.17)).normalize(); // toward the sun: upper-left-front
 const T_SHOT = 4.2;
 // the hero composition is authored in a 1600 x 1000 frame; other viewports scale it
@@ -87,7 +90,9 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(W.preTone('#bcd6ef', EXPOSURE), 5200, 52000);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(W.makeEnvScene(), 0.03).texture;
+const envScene = W.makeEnvScene();
+scene.environment = pmrem.fromScene(envScene, 0.03).texture;
+pmrem.dispose();
 scene.environmentIntensity = params.has('noamb') ? 0 : Number(params.get('env') || 0.16);
 
 // one light rig: warm sun + cool sky fill
@@ -104,7 +109,7 @@ function makeSun(target, extent, mapSize, radius) {
   l.shadow.normalBias = 1.0;
   return l;
 }
-const sun = makeSun(new THREE.Vector3(-60, -160, -650), 1900, 4096, 3);
+const sun = makeSun(new THREE.Vector3(-60, -160, -650), 1900, PERF.shadowSize, 3);
 sun.shadow.camera.layers.set(LAYER_SHADOW); // only the cheap shadow proxies are drawn into the shadow map
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xb4d4ff, 0x40702a, params.has('noamb') ? 0 : Number(params.get('hemi') || 0.16));
@@ -135,13 +140,22 @@ const clouds = CLOUDS.map((c) => {
   return m;
 });
 
-// ground (grass is locked: 260000 live blades; phones keep the same blade density over their narrower view)
+// ground (adaptive density + progressive chunked generation so startup never blocks the main thread)
 const grassU = W.grassUniforms();
-const terrain = W.makeTerrain(grassU);
+const terrain = W.makeTerrain(grassU, { nx: PERF.terrain[0], nz: PERF.terrain[1] });
 scene.add(terrain);
-const GRASS_COUNT = SHOT ? 460000 : PHONE ? Math.round(260000 * Math.min(1, (VW / VH) / 1.6)) : 260000;
-const grass = W.makeGrass({ count: GRASS_COUNT, camZ: D, uniforms: grassU, halfFov: Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * VW / VH * 1.06 });
+const GRASS_COUNT = SHOT ? 460000
+  : ROOM ? PERF.grassRoom
+  : PHONE ? Math.round(PERF.grassMobile * Math.min(1, Math.max(0.55, (VW / VH) / 1.0)))
+  : PERF.grassDesktop;
+const grass = W.makeGrass({
+  count: GRASS_COUNT, camZ: D, uniforms: grassU,
+  halfFov: Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * VW / VH * 1.06,
+  progressive: !SHOT,
+  initialCount: Math.min(GRASS_COUNT, PERF.name === 'ultra' ? 45000 : PERF.name === 'balanced' ? 28000 : 12000),
+});
 scene.add(grass);
+addEventListener('pagehide', () => { grass.userData.cancelBuild && grass.userData.cancelBuild(); });
 
 // ------------------------------------------------------------------ voxel helpers
 const voxGeo = new RoundedBoxGeometry(1, 1, 1, 2, 0.06);
@@ -313,14 +327,38 @@ function slabShape(w, h, rt, rb) {
 }
 const SLAB = { depth: 12, bevelT: 11, bevelS: 11 };
 const SLAB_TOTAL = SLAB.depth + 2 * SLAB.bevelT;
+const _slabCache = new Map(), _faceCache = new Map();
+function cacheTrim(map, max = 16) {
+  if (map.size < max) return;
+  const oldest = map.keys().next().value;
+  const g = map.get(oldest);
+  map.delete(oldest);
+  if (g) { g.userData.kzCached = false; g.dispose(); }
+}
 function slabGeometry(w, h) {
-  const g = new THREE.ExtrudeGeometry(slabShape(w, h, 8, 1.5), {
-    depth: SLAB.depth, bevelEnabled: true, bevelThickness: SLAB.bevelT, bevelSize: SLAB.bevelS, bevelSegments: 7, curveSegments: 12,
+  const key = `${w}x${h}x${PERF.slabBevel}`;
+  let g = _slabCache.get(key);
+  if (g) return g;
+  cacheTrim(_slabCache);
+  g = new THREE.ExtrudeGeometry(slabShape(w, h, 8, 1.5), {
+    depth: SLAB.depth, bevelEnabled: true, bevelThickness: SLAB.bevelT, bevelSize: SLAB.bevelS,
+    bevelSegments: PERF.slabBevel, curveSegments: PERF.slabCurve,
   });
   g.translate(0, 0, -(SLAB.depth + SLAB.bevelT) - 0.8); // front cap sits just behind the DOM face
+  g.userData.kzCached = true;
+  _slabCache.set(key, g);
   return g;
 }
-function faceGeometry(w, h) { return new THREE.ShapeGeometry(slabShape(w, h, 8, 1.5), 12); }
+function faceGeometry(w, h) {
+  const key = `${w}x${h}x${PERF.slabCurve}`;
+  let g = _faceCache.get(key);
+  if (g) return g;
+  cacheTrim(_faceCache);
+  g = new THREE.ShapeGeometry(slabShape(w, h, 8, 1.5), PERF.slabCurve);
+  g.userData.kzCached = true;
+  _faceCache.set(key, g);
+  return g;
+}
 function slabMaterial() { return new THREE.MeshPhysicalMaterial({ color: '#1456de', roughness: 0.30, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.18 }); }
 
 // ------------------------------------------------------------------ front layer: window slabs + 3D cursor
@@ -338,11 +376,13 @@ fxRenderer.shadowMap.type = THREE.PCFShadowMap;
 fxRenderer.shadowMap.autoUpdate = false;
 fxRenderer.autoClear = false;
 const fxScene = new THREE.Scene();
-fxScene.environment = new THREE.PMREMGenerator(fxRenderer).fromScene(W.makeEnvScene(), 0.03).texture;
+const fxPmrem = new THREE.PMREMGenerator(fxRenderer);
+fxScene.environment = fxPmrem.fromScene(envScene, 0.03).texture;
+fxPmrem.dispose();
 const FX_ENV_SLAB = 0.16, FX_HEMI_SLAB = 0.16, FX_ENV_CURSOR = 0.18, FX_HEMI_CURSOR = 0.20; // slabs match the world rig
 fxScene.environmentIntensity = FX_ENV_CURSOR;
 const DLG_POS = screenToPlaneZ(800 * KX, 452 * KY, 0).round();
-const fxSun = makeSun(DLG_POS.clone(), 700, 2048, 4);
+const fxSun = makeSun(DLG_POS.clone(), 700, PERF.fxShadowSize, 4);
 fxSun.shadow.camera.layers.set(LAYER_CURSOR); // only the cursor casts onto window faces
 const fxHemi = new THREE.HemisphereLight(0xb4d4ff, 0x40702a, FX_HEMI_CURSOR);
 [fxSun, fxHemi].forEach((l) => l.layers.enableAll());
@@ -373,17 +413,18 @@ const cursorProxy = makeCursor(proxyMat, true); // casts the cursor's shadow ont
 scene.add(cursorProxy);
 
 // ------------------------------------------------------------------ post: bloom + output (ACES/sRGB) + grain/vignette
-const rt = new THREE.WebGLRenderTarget(VW * DPR, VH * DPR, { type: THREE.HalfFloatType, samples: SHOT ? 0 : 4 });
+const rt = new THREE.WebGLRenderTarget(VW * DPR, VH * DPR, { type: THREE.HalfFloatType, samples: SHOT ? 0 : PERF.msaa });
 const composer = new EffectComposer(renderer, rt);
 composer.setPixelRatio(DPR);
 composer.setSize(VW, VH);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(VW, VH), 0.10, 0.05, 2.8); // the pass already works from half resolution
+const bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(1, Math.floor(VW / 2)), Math.max(1, Math.floor(VH / 2))), 0.10, 0.05, 2.8);
+bloom.enabled = PERF.bloom;
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const GRAIN = 0.042;
 const finish = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(VW, VH) }, uTime: { value: 0 }, uDpr: { value: DPR }, uGrain: { value: GRAIN } },
+  uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(VW, VH) }, uTime: { value: 0 }, uDpr: { value: DPR }, uGrain: { value: PERF.grain ? GRAIN : 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uDpr, uGrain; varying vec2 vUv;
@@ -405,7 +446,7 @@ const finish = new ShaderPass({
 composer.addPass(finish);
 
 // CSS grain over everything (DOM windows, labels, taskbar) so the frame reads as one image
-(function grainTile() {
+if (PERF.grain) (function grainTile() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 192;
   const g = cv.getContext('2d'); const img = g.createImageData(192, 192);
   const rng = W.mulberry32(42);
@@ -413,6 +454,7 @@ composer.addPass(finish);
   g.putImageData(img, 0, 0);
   document.getElementById('grain').style.backgroundImage = `url(${cv.toDataURL()})`;
 })();
+else document.getElementById('grain').style.display = 'none';
 
 // one white pixel cursor set, native CSS (the 3D voxel cursor is only drawn for ?shot hero renders)
 installCursors();
@@ -863,16 +905,23 @@ function setDPR(d) {
 
 let paused = true, rafId = 0, last = 0, t0 = performance.now();
 let simT = 0; // seconds of animation time (frozen while paused, so nothing jumps on resume)
+let parentPaused = false;
 function setPaused(p) {
   p = !!p;
   if (p === paused) return;
   paused = p;
   if (p) { cancelAnimationFrame(rafId); rafId = 0; }
-  else if (!document.hidden) { last = 0; rafId = requestAnimationFrame(loop); }
+  else if (!document.hidden && !parentPaused) { last = 0; rafId = requestAnimationFrame(loop); }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
-  else if (!paused && !rafId) { last = 0; rafId = requestAnimationFrame(loop); }
+  else if (!paused && !parentPaused && !rafId) { last = 0; rafId = requestAnimationFrame(loop); }
+});
+// Strict parent-room lifecycle sync: halt WebGL loop, shadows and physics whenever the user returns to the room
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+  if (e.data.kz === 'pause') { parentPaused = true; setPaused(true); }
+  else if (e.data.kz === 'resume') { parentPaused = false; setPaused(false); }
 });
 
 // frame stats (?fps overlay) + adaptive resolution
@@ -895,29 +944,45 @@ function gpuCost() {
   composer.render(); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return performance.now() - t;
 }
+function applyProfile(name) {
+  const next = W.PERF_PROFILES[name];
+  if (!next || next.name === PERF.name) return;
+  PERF = next;
+  perfIdx = W.PERF_ORDER.indexOf(name);
+  document.documentElement.dataset.perf = name;
+  bloom.enabled = PERF.bloom;
+  finish.uniforms.uGrain.value = PERF.grain ? GRAIN : 0;
+  document.getElementById('grain').style.display = PERF.grain ? '' : 'none';
+  if (PERF.name === 'lite' || PERF.name === 'potato') {
+    document.documentElement.classList.add('kz-lite');
+  }
+  const targetDpr = Math.min(DPR, ROOM ? PERF.roomDprCap : PERF.dprCap);
+  if (targetDpr < DPR - 0.01) setDPR(targetDpr);
+  const maxGrass = ROOM ? PERF.grassRoom : MOBILE ? PERF.grassMobile : PERF.grassDesktop;
+  if (grass.count > maxGrass) grass.count = maxGrass;
+  markFx(); markShadow();
+}
 function trackFrame(now, dt) {
   stats.win.push(dt); if (stats.win.length > 120) stats.win.shift();
   adaptT += dt;
-  if (!SHOT && slowLevel < 4 && adaptT > 3000 && stats.win.length >= 120) {
+  // Automatic profile step-down with 4s cooldown
+  if (!SHOT && perfIdx < W.PERF_ORDER.length - 1 && adaptT > 4000 && stats.win.length >= 120) {
     const avg = stats.win.reduce((a, b) => a + b, 0) / stats.win.length;
-    // slow on average AND hardly ever on time (a throttled tab still has bursts of on-time frames) AND the card itself is slow
     const onTime = stats.win.filter((d) => d < 20).length / stats.win.length;
     if (avg > 21) {
       stats.cost = onTime < 0.25 ? gpuCost() : 0;
-      if (stats.cost > 17) {
-        const next = LADDER.find((d) => d < DPR - 0.01);
-        if (next) setDPR(next);
+      if (stats.cost > 16 || avg > 34) {
+        applyProfile(W.PERF_ORDER[perfIdx + 1]);
         slowLevel++; stats.dropped = true;
-        document.documentElement.classList.add('kz-lite');
       }
-      stats.win.length = 0; adaptT = 0;      // look again in a few seconds either way
+      stats.win.length = 0; adaptT = 0;
     }
   }
   if (stats.el && now - stats.lastShow > 500) {
     const n = stats.win.length, avg = n ? stats.win.reduce((a, b) => a + b, 0) / n : 0;
     const sorted = stats.win.slice().sort((a, b) => a - b), p95 = n ? sorted[Math.floor(n * 0.95)] : 0;
     const secs = (now - stats.lastShow) / 1000;
-    stats.el.textContent = `${(1000 / Math.max(avg, 0.001)).toFixed(0)} fps · ${avg.toFixed(1)} ms (p95 ${p95.toFixed(1)})\nDPR ${DPR}${stats.dropped ? ' (adaptive)' : ''} · draws ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1e6).toFixed(2)}M\nshadow ${((shadowRenders - stats.sh0) / secs).toFixed(0)}/s · fx ${((fxRenders - stats.fx0) / secs).toFixed(0)}/s · grass ${GRASS_COUNT}`;
+    stats.el.textContent = `${(1000 / Math.max(avg, 0.001)).toFixed(0)} fps · ${avg.toFixed(1)} ms (p95 ${p95.toFixed(1)}) · ${PERF.name.toUpperCase()}\nDPR ${DPR}${stats.dropped ? ' (adaptive)' : ''} · draws ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1e6).toFixed(2)}M\nshadow ${((shadowRenders - stats.sh0) / secs).toFixed(0)}/s · fx ${((fxRenders - stats.fx0) / secs).toFixed(0)}/s · grass ${grass.count}`;
     stats.sh0 = shadowRenders; stats.fx0 = fxRenders; stats.lastShow = now;
   }
   window.__kzStats = stats;
